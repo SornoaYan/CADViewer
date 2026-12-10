@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   AVALONIA_TELEMETRY_OPTOUT: "1"
 
@@ -80,8 +84,8 @@ jobs:
           $occtPrefix = Join-Path $env:MAMBA_ROOT_PREFIX "envs\occt-env"
           $occtLibPrefix = (Join-Path $occtPrefix "Library") -replace '\\', '/'
           Write-Host "Using OCCT prefix: $occtLibPrefix"
-          cmake --preset win-x64 -DCMAKE_PREFIX_PATH="$occtLibPrefix"
-          cmake --build --preset win-x64 --config Release
+          cmake -S . -B build/win-x64 -A x64 -DCADKERNEL_RID=win-x64 -DCMAKE_PREFIX_PATH="$occtLibPrefix"
+          cmake --build build/win-x64 --config Release
 
       - name: Stage OCCT Runtime DLLs & Run Smoke Test
         shell: pwsh
