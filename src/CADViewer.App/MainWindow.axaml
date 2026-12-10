@@ -1,0 +1,198 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CADViewer.App.ViewModels"
+        xmlns:renderer="using:CADViewer.Renderer"
+        x:Class="CADViewer.App.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="{Binding WindowTitle}"
+        Width="1360" Height="860"
+        MinWidth="960" MinHeight="620"
+        Background="#13161C"
+        Foreground="#E2E8F0">
+
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <!-- Top Toolbar -->
+    <Border Grid.Row="0" Background="#1A1E26" BorderBrush="#2A303C" BorderThickness="0,0,0,1" Padding="12,8">
+      <WrapPanel Orientation="Horizontal" ItemHeight="32">
+        <!-- File -->
+        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,14,0">
+          <Button Classes="tool-btn" Click="OnOpenStepClick" Content="📂 打开 STEP" />
+          <Button Classes="tool-btn" Click="OnLoadSampleClick" Content="🧊 内置示例" />
+        </StackPanel>
+
+        <!-- Selection Filter -->
+        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,14,0">
+          <TextBlock Text="拾取:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,4,0"/>
+          <Button Classes="tool-btn" Classes.active="{Binding IsFaceFilter}" Click="OnFilterFaceClick" Content="面 (Face)" />
+          <Button Classes="tool-btn" Classes.active="{Binding IsEdgeFilter}" Click="OnFilterEdgeClick" Content="边 (Edge)" />
+        </StackPanel>
+
+        <!-- Shading Mode -->
+        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,14,0">
+          <TextBlock Text="显示:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,4,0"/>
+          <Button Classes="tool-btn" Classes.active="{Binding IsShadedMode}" Click="OnShadedClick" Content="着色" />
+          <Button Classes="tool-btn" Classes.active="{Binding IsWireframeMode}" Click="OnWireframeClick" Content="线框" />
+          <Button Classes="tool-btn" Classes.active="{Binding IsColorByFaceTypeMode}" Click="OnColorByFaceClick" Content="按面类型着色" />
+        </StackPanel>
+
+        <!-- Measure Tools -->
+        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,14,0">
+          <TextBlock Text="测量:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,4,0"/>
+          <Button Classes="tool-btn" Click="OnMeasureDistClick" Content="📏 最短距" />
+          <Button Classes="tool-btn" Click="OnMeasureAngleClick" Content="📐 夹角" />
+          <Button Classes="tool-btn" Click="OnMeasureMassClick" Content="⚖️ 体积/面积" />
+        </StackPanel>
+
+        <!-- Standard Views -->
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Text="视角:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,4,0"/>
+          <Button Classes="tool-btn" Click="OnViewIsoClick" Content="等轴测" />
+          <Button Classes="tool-btn" Click="OnViewTopClick" Content="顶" />
+          <Button Classes="tool-btn" Click="OnViewFrontClick" Content="前" />
+          <Button Classes="tool-btn" Click="OnViewRightClick" Content="右" />
+          <Button Classes="tool-btn" Click="OnToggleProjectionClick" Content="{Binding CameraModeText}" />
+        </StackPanel>
+      </WrapPanel>
+    </Border>
+
+    <!-- Main 3-Column Workspace -->
+    <Grid Grid.Row="1" ColumnDefinitions="250,*,310">
+
+      <!-- Left Panel: Assembly Tree -->
+      <Border Grid.Column="0" Classes="panel-card" BorderThickness="0,0,1,0">
+        <Grid RowDefinitions="Auto,*">
+          <Border Grid.Row="0" Padding="12,10" BorderBrush="#262C37" BorderThickness="0,0,0,1">
+            <TextBlock Text="装配树 (XCAF)" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+          </Border>
+          <TreeView Grid.Row="1"
+                    ItemsSource="{Binding AssemblyNodes}"
+                    SelectionChanged="OnAssemblySelectionChanged"
+                    Padding="6">
+            <TreeView.ItemTemplate>
+              <TreeDataTemplate x:DataType="vm:AssemblyNodeViewModel" ItemsSource="{Binding Children}">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <CheckBox IsChecked="{Binding IsVisible}" Padding="0" MinWidth="18" MinHeight="18" VerticalAlignment="Center"/>
+                  <Border Width="10" Height="10" CornerRadius="2" Background="{Binding ColorBrush}" VerticalAlignment="Center"/>
+                  <TextBlock Text="{Binding Name}" FontSize="12" VerticalAlignment="Center" Foreground="#E2E8F0"/>
+                </StackPanel>
+              </TreeDataTemplate>
+            </TreeView.ItemTemplate>
+          </TreeView>
+        </Grid>
+      </Border>
+
+      <!-- Center Panel: 3D OpenGL Viewport + Transparent Overlay -->
+      <Grid Grid.Column="1" Background="#1B1F26">
+        <renderer:CadViewportControl x:Name="Viewport" />
+
+        <!-- Transparent Overlay for 3D Measurement Callouts & Legends -->
+        <Canvas x:Name="OverlayCanvas" IsHitTestVisible="False" />
+
+        <!-- Active Measurement Mode Banner -->
+        <Border IsVisible="{Binding HasMeasureBanner}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Margin="0,12,0,0"
+                Background="#DD15283B"
+                BorderBrush="#38BDF8"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="14,7"
+                IsHitTestVisible="False">
+          <TextBlock Text="{Binding MeasureBannerText}" FontSize="12" Foreground="#E0F2FE" />
+        </Border>
+
+        <!-- Color-by-Face-Type Legend -->
+        <Border IsVisible="{Binding IsColorByFaceTypeMode}"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                Margin="12,12,0,0"
+                Background="#CC161A22"
+                BorderBrush="#2E3645"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="10,8"
+                IsHitTestVisible="False">
+          <StackPanel Spacing="4">
+            <TextBlock Text="面类型图例" FontSize="11" FontWeight="SemiBold" Foreground="#CBD5E1" Margin="0,0,0,2"/>
+            <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="10" Height="10" CornerRadius="2" Background="#ADB8C7"/><TextBlock Text="平面 Plane" FontSize="11" Foreground="#CBD5E1"/></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="10" Height="10" CornerRadius="2" Background="#38A3F0"/><TextBlock Text="圆柱面 Cylinder" FontSize="11" Foreground="#CBD5E1"/></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="10" Height="10" CornerRadius="2" Background="#33C78F"/><TextBlock Text="圆锥面 Cone" FontSize="11" Foreground="#CBD5E1"/></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="10" Height="10" CornerRadius="2" Background="#F2BD38"/><TextBlock Text="球面 Sphere" FontSize="11" Foreground="#CBD5E1"/></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="10" Height="10" CornerRadius="2" Background="#BD70F0"/><TextBlock Text="环面 Torus" FontSize="11" Foreground="#CBD5E1"/></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="10" Height="10" CornerRadius="2" Background="#F07047"/><TextBlock Text="自由曲面 B-Spline" FontSize="11" Foreground="#CBD5E1"/></StackPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Right Panel: B-Rep Inspector + Measurements -->
+      <Border Grid.Column="2" Classes="panel-card" BorderThickness="1,0,0,0">
+        <Grid RowDefinitions="Auto,*,Auto,*,Auto">
+          <!-- Inspector Header -->
+          <Border Grid.Row="0" Padding="12,10" BorderBrush="#262C37" BorderThickness="0,0,0,1">
+            <StackPanel Spacing="2">
+              <TextBlock Text="边面检视 (B-Rep Inspector)" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+              <TextBlock Text="{Binding SelectionSummary}" FontSize="11" Foreground="#38BDF8" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+
+          <!-- Inspector Property List -->
+          <ScrollViewer Grid.Row="1" Padding="10,8">
+            <ItemsControl ItemsSource="{Binding InspectorRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PropertyRow">
+                  <Grid ColumnDefinitions="100,*" Margin="0,0,0,7">
+                    <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" Foreground="#94A3B8" />
+                    <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" Foreground="#F1F5F9" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <!-- Measurements Header -->
+          <Border Grid.Row="2" Padding="12,9" BorderBrush="#262C37" BorderThickness="0,1,0,1" Background="#161920">
+            <TextBlock Text="测量记录" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+          </Border>
+
+          <!-- Measurements List -->
+          <ScrollViewer Grid.Row="3" Padding="10,8">
+            <ItemsControl ItemsSource="{Binding Measurements}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MeasurementRecord">
+                  <Border Background="#202530" BorderBrush="#2D3545" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,0,6">
+                    <StackPanel Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="{Binding Kind}" FontSize="11" Foreground="#94A3B8" />
+                        <TextBlock Grid.Column="1" Text="{Binding Summary}" FontSize="12" FontWeight="SemiBold" Foreground="#34D399" />
+                      </Grid>
+                      <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="#CBD5E1" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <!-- Measurement Footer Buttons -->
+          <Border Grid.Row="4" Padding="10,8" BorderBrush="#262C37" BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="*,8,*">
+              <Button Grid.Column="0" Classes="tool-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnExportCsvClick" Content="导出 CSV" />
+              <Button Grid.Column="2" Classes="tool-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnClearMeasurementsClick" Content="清除记录" />
+            </Grid>
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- Bottom Status Bar -->
+    <Border Grid.Row="2" Background="#14171E" BorderBrush="#262C37" BorderThickness="0,1,0,0" Padding="12,5">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <TextBlock Grid.Column="0" Text="{Binding StatusStats}" FontSize="11" Foreground="#94A3B8" Margin="0,0,16,0" />
+        <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" FontSize="11" Foreground="#CBD5E1" TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Column="2" Text="单位: mm  |  左键旋转 · 右键平移 · 滚轮缩放 · 单击拾取" FontSize="11" Foreground="#64748B" Margin="16,0,0,0" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

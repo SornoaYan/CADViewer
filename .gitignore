@@ -1,0 +1,45 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# .NET / Visual Studio / Rider
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.idea/
+*.DotSettings.user
+TestResults/
+packages/
+artifacts/
+.avalonia-build-tasks/
+
+# Native compiled binaries copied into .NET runtimes
+src/CADViewer.Kernel/runtimes/osx-arm64/native/*.dylib
+src/CADViewer.Kernel/runtimes/win-x64/native/*.dll
+src/CADViewer.Kernel/runtimes/linux-x64/native/*.so
+
+# C++ / CMake
+build/
+out/
+native/build/
+native/out/
+CMakeUserPresets.json
+*.dylib
+*.dll
+*.so
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.a
+*.o
+
+# Large local CAD test files (keep small samples in samples/ tracked)
+*.stp.bak
+*.step.bak
+local_samples/

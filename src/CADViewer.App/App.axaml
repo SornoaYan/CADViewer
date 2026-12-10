@@ -1,0 +1,29 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="CADViewer.App.App"
+             RequestedThemeVariant="Dark">
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="Button.tool-btn">
+      <Setter Property="Background" Value="#252A34" />
+      <Setter Property="BorderBrush" Value="#343B48" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="#E2E8F0" />
+    </Style>
+    <Style Selector="Button.tool-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#313846" />
+    </Style>
+    <Style Selector="Button.tool-btn.active">
+      <Setter Property="Background" Value="#1E4B6B" />
+      <Setter Property="BorderBrush" Value="#38BDF8" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+    <Style Selector="Border.panel-card">
+      <Setter Property="Background" Value="#181B22" />
+      <Setter Property="BorderBrush" Value="#2A303C" />
+    </Style>
+  </Application.Styles>
+</Application>
