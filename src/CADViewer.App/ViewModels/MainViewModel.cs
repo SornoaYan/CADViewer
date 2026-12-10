@@ -110,8 +110,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var baseDir = AppContext.BaseDirectory;
         var candidates = new[]
         {
-            Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "..", "samples", "demo_block_with_hole.step")),
-            Path.Combine(baseDir, "samples", "demo_block_with_hole.step")
+            Path.GetFullPath(Path.Combine(baseDir, "..", "Resources", "samples", "demo_block_with_hole.step")),
+            Path.Combine(baseDir, "samples", "demo_block_with_hole.step"),
+            Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "..", "samples", "demo_block_with_hole.step"))
         };
 
         foreach (var c in candidates)
@@ -119,7 +120,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (File.Exists(c)) return c;
         }
 
-        var target = candidates[1];
+        // Write generated sample to user-writable AppData/Temp (never mutate a signed .app bundle)
+        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var root = string.IsNullOrWhiteSpace(appData) ? Path.GetTempPath() : appData;
+        var target = Path.Combine(root, "CADViewer", "samples", "demo_block_with_hole.step");
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         CadSession.GenerateSampleStep(target);
         return target;

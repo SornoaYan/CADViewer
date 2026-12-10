@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main ]
 
+env:
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+
 jobs:
   build-macos:
     runs-on: macos-latest
@@ -15,12 +18,13 @@ jobs:
       - name: Install OpenCASCADE & CMake
         run: brew install opencascade cmake
 
-      - name: Setup .NET 9
+      - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
 
       - name: Build Native CAD Kernel (macOS ARM64)
+        working-directory: native
         run: |
           cmake --preset macos-arm64
           cmake --build --preset macos-arm64
@@ -28,14 +32,14 @@ jobs:
       - name: Build & Test .NET Solution
         run: |
           dotnet build CADViewer.sln -c Release
-          dotnet test CADViewer.sln -c Release --no-build
+          dotnet run --project tests/CADViewer.SmokeTest -c Release --no-build
 
   build-windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup .NET 9
+      - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -46,6 +50,7 @@ jobs:
           vcpkg install opencascade:x64-windows
 
       - name: Build Native CAD Kernel (Windows x64)
+        working-directory: native
         shell: pwsh
         run: |
           cmake --preset win-x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
@@ -55,4 +60,4 @@ jobs:
         shell: pwsh
         run: |
           dotnet build CADViewer.sln -c Release
-          dotnet test CADViewer.sln -c Release --no-build
+          dotnet run --project tests/CADViewer.SmokeTest -c Release --no-build

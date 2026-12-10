@@ -14,17 +14,18 @@
 ### macOS (Apple Silicon)
 ```bash
 brew install opencascade cmake
-cmake --preset macos-arm64
-cmake --build --preset macos-arm64
-dotnet test
+cd native && cmake --preset macos-arm64 && cmake --build --preset macos-arm64 && cd ..
+dotnet run --project tests/CADViewer.SmokeTest
 dotnet run --project src/CADViewer.App
+
+# 打包并安装为本地应用 /Applications/CADViewer.app
+./scripts/package-macos-app.sh --install
 ```
 
 ### Windows (x64 / Visual Studio 2022)
 ```powershell
 vcpkg install opencascade:x64-windows
-cmake --preset win-x64
-cmake --build --preset win-x64 --config Release
+cd native; cmake --preset win-x64; cmake --build --preset win-x64 --config Release; cd ..
 # 直接用 Visual Studio 2022 打开 CADViewer.sln，或命令行发布：
 dotnet publish src/CADViewer.App -c Release -r win-x64 --self-contained
 ```
