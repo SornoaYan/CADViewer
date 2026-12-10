@@ -36,6 +36,7 @@
 #include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
 #include <TopLoc_Location.hxx>
+#include <TopTools_IndexedDataMapOfShapeListOfShape.hxx>
 #include <TopTools_IndexedMapOfShape.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Builder.hxx>
@@ -81,6 +82,8 @@ struct SessionImpl {
     TopTools_IndexedMapOfShape faces;
     TopTools_IndexedMapOfShape edges;
     TopTools_IndexedMapOfShape vertices;
+    TopTools_IndexedDataMapOfShapeListOfShape vertex_edges;
+    TopTools_IndexedDataMapOfShapeListOfShape vertex_faces;
 
     std::vector<RgbaColor> face_colors; // 1-based indexed by face_id (size = faces.Extent() + 1)
     std::string last_error;
@@ -95,6 +98,9 @@ struct SessionImpl {
     std::vector<float> edge_positions;
     std::vector<ck_edge_range_t> edge_ranges;
 
+    std::vector<float> vertex_positions;
+    std::vector<int32_t> vertex_ids;
+
     void clear_model() {
         root_shape.Nullify();
         if (!xcaf_doc.IsNull()) {
@@ -106,6 +112,8 @@ struct SessionImpl {
         faces.Clear();
         edges.Clear();
         vertices.Clear();
+        vertex_edges.Clear();
+        vertex_faces.Clear();
         face_colors.clear();
         assembly_json.clear();
         clear_mesh();
@@ -118,6 +126,8 @@ struct SessionImpl {
         face_ranges.clear();
         edge_positions.clear();
         edge_ranges.clear();
+        vertex_positions.clear();
+        vertex_ids.clear();
     }
 };
 
@@ -368,7 +378,7 @@ bool extract_direction(const SessionImpl* s, ck_entity_ref_t ref, gp_Dir& out_di
 extern "C" {
 
 CK_API const char* ck_get_version(void) {
-    return "0.2.0-occt-xcaf";
+    return "0.3.0-occt-xcaf";
 }
 
 CK_API ck_session_t ck_session_create(void) {
@@ -450,6 +460,8 @@ CK_API int32_t ck_load_step(ck_session_t session, const char* utf8_path) {
     TopExp::MapShapes(s->root_shape, TopAbs_FACE, s->faces);
     TopExp::MapShapes(s->root_shape, TopAbs_EDGE, s->edges);
     TopExp::MapShapes(s->root_shape, TopAbs_VERTEX, s->vertices);
+    TopExp::MapShapesAndAncestors(s->root_shape, TopAbs_VERTEX, TopAbs_EDGE, s->vertex_edges);
+    TopExp::MapShapesAndAncestors(s->root_shape, TopAbs_VERTEX, TopAbs_FACE, s->vertex_faces);
 
     s->face_colors.assign(static_cast<size_t>(s->faces.Extent() + 1), RgbaColor{});
 
@@ -596,6 +608,17 @@ CK_API int32_t ck_tessellate(ck_session_t session, double linear_deflection, dou
         s->edge_ranges.push_back(erange);
     }
 
+    s->vertex_positions.reserve(static_cast<size_t>(s->vertices.Extent()) * 3);
+    s->vertex_ids.reserve(static_cast<size_t>(s->vertices.Extent()));
+    for (int i = 1; i <= s->vertices.Extent(); ++i) {
+        const TopoDS_Vertex& v = TopoDS::Vertex(s->vertices.FindKey(i));
+        gp_Pnt p = BRep_Tool::Pnt(v);
+        s->vertex_positions.push_back(static_cast<float>(p.X()));
+        s->vertex_positions.push_back(static_cast<float>(p.Y()));
+        s->vertex_positions.push_back(static_cast<float>(p.Z()));
+        s->vertex_ids.push_back(i);
+    }
+
     return CK_OK;
 }
 
@@ -623,6 +646,17 @@ CK_API int32_t ck_get_edge_lines(ck_session_t session, ck_edge_lines_t* out_line
     out_lines->vertex_count = static_cast<uint32_t>(s->edge_positions.size() / 3);
     out_lines->edge_ranges = s->edge_ranges.empty() ? nullptr : s->edge_ranges.data();
     out_lines->edge_range_count = static_cast<uint32_t>(s->edge_ranges.size());
+    return CK_OK;
+}
+
+CK_API int32_t ck_get_vertex_points(ck_session_t session, ck_vertex_points_t* out_points) {
+    auto* s = static_cast<SessionImpl*>(session);
+    if (!s || !out_points) return CK_ERR_INVALID_ARG;
+    if (!s->has_model) return CK_ERR_NO_MODEL;
+
+    out_points->positions = s->vertex_positions.empty() ? nullptr : s->vertex_positions.data();
+    out_points->vertex_ids = s->vertex_ids.empty() ? nullptr : s->vertex_ids.data();
+    out_points->vertex_count = static_cast<uint32_t>(s->vertex_ids.size());
     return CK_OK;
 }
 
@@ -759,6 +793,26 @@ CK_API int32_t ck_inspect_edge(ck_session_t session, int32_t edge_id, ck_edge_in
             break;
     }
 
+    return CK_OK;
+}
+
+CK_API int32_t ck_inspect_vertex(ck_session_t session, int32_t vertex_id, ck_vertex_info_t* out_info) {
+    auto* s = static_cast<SessionImpl*>(session);
+    if (!s || !out_info) return CK_ERR_INVALID_ARG;
+    if (!s->has_model) return CK_ERR_NO_MODEL;
+    if (vertex_id <= 0 || vertex_id > s->vertices.Extent()) return CK_ERR_INVALID_ENTITY;
+
+    std::memset(out_info, 0, sizeof(*out_info));
+    const TopoDS_Vertex& v = TopoDS::Vertex(s->vertices.FindKey(vertex_id));
+    gp_Pnt p = BRep_Tool::Pnt(v);
+
+    out_info->vertex_id = vertex_id;
+    out_info->position[0] = p.X();
+    out_info->position[1] = p.Y();
+    out_info->position[2] = p.Z();
+    out_info->tolerance = BRep_Tool::Tolerance(v);
+    out_info->incident_edge_count = s->vertex_edges.Contains(v) ? s->vertex_edges.FindFromKey(v).Extent() : 0;
+    out_info->incident_face_count = s->vertex_faces.Contains(v) ? s->vertex_faces.FindFromKey(v).Extent() : 0;
     return CK_OK;
 }
 

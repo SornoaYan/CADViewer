@@ -12,8 +12,10 @@ public enum ShadingMode
 
 public enum SelectionFilter
 {
-    Face,
+    Free,
+    Vertex,
     Edge,
+    Face,
     Solid
 }
 

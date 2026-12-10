@@ -24,6 +24,9 @@ target_include_directories(cadkernel
 )
 
 target_compile_definitions(cadkernel PRIVATE CADKERNEL_EXPORTS)
+if(WIN32)
+    target_compile_definitions(cadkernel PRIVATE NOMINMAX _CRT_SECURE_NO_WARNINGS)
+endif()
 
 # Core OCCT libraries
 set(CK_OCCT_LIBS

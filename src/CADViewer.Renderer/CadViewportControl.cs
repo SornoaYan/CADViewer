@@ -25,6 +25,8 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
     private uint _faceProgram;
     private uint _lineProgram;
     private uint _pickProgram;
+    private uint _pointProgram;
+    private uint _pointPickProgram;
     private float _maxLineWidth = 1.0f;
 
     // Face GPU buffers
@@ -35,6 +37,10 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
     // Edge GPU buffers
     private uint _edgeVao, _edgeVbo;
     private EdgeRange[] _edgeRanges = [];
+
+    // Vertex GPU buffers
+    private uint _vertexVao, _vertexVbo;
+    private int[] _vertexIds = [];
 
     // Grid & measurement line dynamic buffer
     private uint _gridVao, _gridVbo;
@@ -48,6 +54,7 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
     // Pending upload / pick state
     private FaceMeshData? _pendingFaces;
     private EdgeLinesData? _pendingEdges;
+    private VertexPointsData? _pendingVertices;
     private bool _hasPendingUpload;
     private Point? _pendingPickDip;
 
@@ -59,7 +66,7 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
 
     public OrbitCamera Camera { get; } = new();
     public ShadingMode ShadingMode { get; set; } = ShadingMode.Shaded;
-    public SelectionFilter SelectionFilter { get; set; } = SelectionFilter.Face;
+    public SelectionFilter SelectionFilter { get; set; } = SelectionFilter.Free;
     public bool ShowGrid { get; set; } = true;
     public bool ShowEdges { get; set; } = true;
 
@@ -77,10 +84,11 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
         Focusable = true;
     }
 
-    public void SetModelData(FaceMeshData faces, EdgeLinesData edges, Vector3 bboxMin, Vector3 bboxMax)
+    public void SetModelData(FaceMeshData faces, EdgeLinesData edges, VertexPointsData vertices, Vector3 bboxMin, Vector3 bboxMax)
     {
         _pendingFaces = faces;
         _pendingEdges = edges;
+        _pendingVertices = vertices;
         _hasPendingUpload = true;
 
         HiddenFaceIds.Clear();
@@ -139,6 +147,13 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
         _faceProgram = CreateProgram(FaceVertexShader, FaceFragmentShader);
         _lineProgram = CreateProgram(LineVertexShader, LineFragmentShader);
         _pickProgram = CreateProgram(PickVertexShader, PickFragmentShader);
+        _pointProgram = CreateProgram(PointVertexShader, PointFragmentShader);
+        _pointPickProgram = CreateProgram(PointVertexShader, PointPickFragmentShader);
+
+        if (GlVersion.Type == GlProfileType.OpenGL)
+        {
+            _gl.Enable(EnableCap.ProgramPointSize);
+        }
 
         _faceVao = _gl.GenVertexArray();
         _facePosVbo = _gl.GenBuffer();
@@ -147,6 +162,9 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
 
         _edgeVao = _gl.GenVertexArray();
         _edgeVbo = _gl.GenBuffer();
+
+        _vertexVao = _gl.GenVertexArray();
+        _vertexVbo = _gl.GenBuffer();
 
         _gridVao = _gl.GenVertexArray();
         _gridVbo = _gl.GenBuffer();
@@ -171,12 +189,16 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
             _gl.DeleteProgram(_faceProgram);
             _gl.DeleteProgram(_lineProgram);
             _gl.DeleteProgram(_pickProgram);
+            _gl.DeleteProgram(_pointProgram);
+            _gl.DeleteProgram(_pointPickProgram);
             _gl.DeleteVertexArray(_faceVao);
             _gl.DeleteBuffer(_facePosVbo);
             _gl.DeleteBuffer(_faceNormVbo);
             _gl.DeleteBuffer(_faceEbo);
             _gl.DeleteVertexArray(_edgeVao);
             _gl.DeleteBuffer(_edgeVbo);
+            _gl.DeleteVertexArray(_vertexVao);
+            _gl.DeleteBuffer(_vertexVbo);
             _gl.DeleteVertexArray(_gridVao);
             _gl.DeleteBuffer(_gridVbo);
             _gl.DeleteVertexArray(_measureVao);
@@ -240,6 +262,11 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
             DrawEdges(vp);
         }
 
+        if (_vertexIds.Length > 0)
+        {
+            DrawVertices(vp, scaling);
+        }
+
         if (MeasurementLines.Count > 0)
         {
             DrawMeasurementLines(vp);
@@ -293,6 +320,25 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
         _gl.EnableVertexAttribArray(0);
 
         _edgeRanges = _pendingEdges.EdgeRanges;
+
+        // Upload B-Rep vertices
+        if (_pendingVertices != null && _pendingVertices.Positions.Length > 0)
+        {
+            _gl.BindVertexArray(_vertexVao);
+            _gl.BindBuffer(BufferTargetARB.ArrayBuffer, _vertexVbo);
+            fixed (float* vpPtr = _pendingVertices.Positions)
+            {
+                _gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(_pendingVertices.Positions.Length * sizeof(float)), vpPtr, BufferUsageARB.StaticDraw);
+            }
+            _gl.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, 3 * sizeof(float), (void*)0);
+            _gl.EnableVertexAttribArray(0);
+            _vertexIds = _pendingVertices.VertexIds;
+        }
+        else
+        {
+            _vertexIds = [];
+        }
+
         _gl.BindVertexArray(0);
     }
 
@@ -411,6 +457,55 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
         _gl.BindVertexArray(0);
     }
 
+    private void DrawVertices(Matrix4x4 vp, double scaling)
+    {
+        if (_gl == null || _vertexIds.Length == 0) return;
+
+        bool showAll = SelectionFilter is SelectionFilter.Vertex or SelectionFilter.Free;
+        bool hasSelectedVertex = SelectedEntity.Kind == EntityKind.Vertex || SecondarySelectedEntity.Kind == EntityKind.Vertex;
+        if (!showAll && !hasSelectedVertex) return;
+
+        _gl.UseProgram(_pointProgram);
+        SetMatrix(_pointProgram, "uViewProj", vp);
+        _gl.BindVertexArray(_vertexVao);
+
+        if (showAll)
+        {
+            _gl.DepthFunc(DepthFunction.Lequal);
+            float baseSize = SelectionFilter == SelectionFilter.Vertex ? 7.5f : 5.5f;
+            var baseColor = SelectionFilter == SelectionFilter.Vertex
+                ? new Vector4(0.98f, 0.80f, 0.25f, 1.0f)
+                : new Vector4(0.82f, 0.88f, 0.96f, 1.0f);
+            SetFloat(_pointProgram, "uPointSize", baseSize * (float)scaling);
+            SetVec4(_pointProgram, "uColor", baseColor);
+            _gl.DrawArrays(PrimitiveType.Points, 0, (uint)_vertexIds.Length);
+            _gl.DepthFunc(DepthFunction.Less);
+        }
+
+        if (hasSelectedVertex)
+        {
+            _gl.Disable(EnableCap.DepthTest);
+            SetFloat(_pointProgram, "uPointSize", 11.0f * (float)scaling);
+            for (int i = 0; i < _vertexIds.Length; i++)
+            {
+                int vid = _vertexIds[i];
+                if (SelectedEntity.Kind == EntityKind.Vertex && SelectedEntity.Id == vid)
+                {
+                    SetVec4(_pointProgram, "uColor", new Vector4(0.18f, 0.88f, 1.0f, 1.0f));
+                    _gl.DrawArrays(PrimitiveType.Points, i, 1);
+                }
+                else if (SecondarySelectedEntity.Kind == EntityKind.Vertex && SecondarySelectedEntity.Id == vid)
+                {
+                    SetVec4(_pointProgram, "uColor", new Vector4(1.0f, 0.65f, 0.18f, 1.0f));
+                    _gl.DrawArrays(PrimitiveType.Points, i, 1);
+                }
+            }
+            _gl.Enable(EnableCap.DepthTest);
+        }
+
+        _gl.BindVertexArray(0);
+    }
+
     private unsafe void DrawMeasurementLines(Matrix4x4 vp)
     {
         if (_gl == null) return;
@@ -447,65 +542,153 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
 
     private unsafe EntityRef PerformGpuPick(Point dipPos, int pixelW, int pixelH, double scaling, Matrix4x4 vp)
     {
-        if (_gl == null || (_faceRanges.Length == 0 && _edgeRanges.Length == 0)) return default;
+        if (_gl == null || (_faceRanges.Length == 0 && _edgeRanges.Length == 0 && _vertexIds.Length == 0)) return default;
 
         EnsurePickFramebuffer(pixelW, pixelH);
         _gl.BindFramebuffer(FramebufferTarget.Framebuffer, _pickFbo);
         _gl.Viewport(0, 0, (uint)pixelW, (uint)pixelH);
         _gl.Enable(EnableCap.DepthTest);
-        _gl.ClearColor(0f, 0f, 0f, 0f);
-        _gl.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+        _gl.DepthFunc(DepthFunction.Less);
 
-        _gl.UseProgram(_pickProgram);
-        SetMatrix(_pickProgram, "uViewProj", vp);
+        int px = Math.Clamp((int)(dipPos.X * scaling), 0, pixelW - 1);
+        int py = Math.Clamp(pixelH - 1 - (int)(dipPos.Y * scaling), 0, pixelH - 1);
+        bool occludeByFaces = ShadingMode != ShadingMode.Wireframe && _faceRanges.Length > 0;
 
-        if (SelectionFilter == SelectionFilter.Edge)
+        EntityRef result = default;
+
+        if (SelectionFilter == SelectionFilter.Vertex)
         {
-            // Render faces into depth buffer only with polygon offset so visible edges pass depth test
-            _gl.Enable(EnableCap.PolygonOffsetFill);
-            _gl.PolygonOffset(2.0f, 2.0f);
-            _gl.ColorMask(false, false, false, false);
-            _gl.BindVertexArray(_faceVao);
-            for (int i = 0; i < _faceRanges.Length; i++)
-            {
-                var fr = _faceRanges[i];
-                if (HiddenFaceIds.Contains(fr.FaceId)) continue;
-                _gl.DrawElements(PrimitiveType.Triangles, fr.IndexCount, DrawElementsType.UnsignedInt, (void*)(fr.IndexOffset * sizeof(uint)));
-            }
-            _gl.ColorMask(true, true, true, true);
-            _gl.Disable(EnableCap.PolygonOffsetFill);
-
-            // Render edges with encoded EdgeID
-            _gl.DepthFunc(DepthFunction.Lequal);
-            _gl.BindVertexArray(_edgeVao);
-            SetLineWidth(4.0f);
-            for (int i = 0; i < _edgeRanges.Length; i++)
-            {
-                var er = _edgeRanges[i];
-                SetVec4(_pickProgram, "uPickColor", EncodeId(er.EdgeId));
-                _gl.DrawArrays(PrimitiveType.LineStrip, (int)er.VertexOffset, er.VertexCount);
-            }
-            _gl.DepthFunc(DepthFunction.Less);
+            _gl.ClearColor(0f, 0f, 0f, 0f);
+            _gl.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+            if (occludeByFaces) RenderFaceDepthPrePass(vp);
+            int vid = PickVertexFromFbo(vp, scaling, px, py, pixelW, pixelH, Math.Max(7, (int)Math.Ceiling(7.0 * scaling)));
+            if (vid > 0) result = new EntityRef(EntityKind.Vertex, vid);
         }
-        else
+        else if (SelectionFilter == SelectionFilter.Edge)
         {
-            _gl.BindVertexArray(_faceVao);
-            for (int i = 0; i < _faceRanges.Length; i++)
+            _gl.ClearColor(0f, 0f, 0f, 0f);
+            _gl.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+            if (occludeByFaces) RenderFaceDepthPrePass(vp);
+            int eid = PickEdgeFromFbo(vp, px, py, pixelW, pixelH, Math.Max(6, (int)Math.Ceiling(6.0 * scaling)));
+            if (eid > 0) result = new EntityRef(EntityKind.Edge, eid);
+        }
+        else if (SelectionFilter == SelectionFilter.Face)
+        {
+            _gl.ClearColor(0f, 0f, 0f, 0f);
+            _gl.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+            int fid = PickFaceFromFbo(vp, px, py, pixelW, pixelH);
+            if (fid > 0) result = new EntityRef(EntityKind.Face, fid);
+        }
+        else // SelectionFilter.Free: hierarchical priority Vertex -> Edge -> Face
+        {
+            _gl.ClearColor(0f, 0f, 0f, 0f);
+            _gl.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+            if (occludeByFaces) RenderFaceDepthPrePass(vp);
+
+            int vid = PickVertexFromFbo(vp, scaling, px, py, pixelW, pixelH, Math.Max(7, (int)Math.Ceiling(7.0 * scaling)));
+            if (vid > 0)
             {
-                var fr = _faceRanges[i];
-                if (HiddenFaceIds.Contains(fr.FaceId)) continue;
-                SetVec4(_pickProgram, "uPickColor", EncodeId(fr.FaceId));
-                _gl.DrawElements(PrimitiveType.Triangles, fr.IndexCount, DrawElementsType.UnsignedInt, (void*)(fr.IndexOffset * sizeof(uint)));
+                result = new EntityRef(EntityKind.Vertex, vid);
+            }
+            else
+            {
+                // Reuse depth buffer from face pre-pass; only clear color buffer
+                _gl.Clear(ClearBufferMask.ColorBufferBit);
+                int eid = PickEdgeFromFbo(vp, px, py, pixelW, pixelH, Math.Max(5, (int)Math.Ceiling(5.0 * scaling)));
+                if (eid > 0)
+                {
+                    result = new EntityRef(EntityKind.Edge, eid);
+                }
+                else if (occludeByFaces)
+                {
+                    _gl.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+                    int fid = PickFaceFromFbo(vp, px, py, pixelW, pixelH);
+                    if (fid > 0) result = new EntityRef(EntityKind.Face, fid);
+                }
             }
         }
 
         _gl.BindVertexArray(0);
+        return result;
+    }
+
+    private unsafe void RenderFaceDepthPrePass(Matrix4x4 vp)
+    {
+        if (_gl == null || _faceRanges.Length == 0) return;
+        _gl.UseProgram(_pickProgram);
+        SetMatrix(_pickProgram, "uViewProj", vp);
+        _gl.Enable(EnableCap.PolygonOffsetFill);
+        _gl.PolygonOffset(2.0f, 2.0f);
+        _gl.ColorMask(false, false, false, false);
+        _gl.BindVertexArray(_faceVao);
+        for (int i = 0; i < _faceRanges.Length; i++)
+        {
+            var fr = _faceRanges[i];
+            if (HiddenFaceIds.Contains(fr.FaceId)) continue;
+            _gl.DrawElements(PrimitiveType.Triangles, fr.IndexCount, DrawElementsType.UnsignedInt, (void*)(fr.IndexOffset * sizeof(uint)));
+        }
+        _gl.ColorMask(true, true, true, true);
+        _gl.Disable(EnableCap.PolygonOffsetFill);
+    }
+
+    private int PickVertexFromFbo(Matrix4x4 vp, double scaling, int px, int py, int pixelW, int pixelH, int radius)
+    {
+        if (_gl == null || _vertexIds.Length == 0) return 0;
+        _gl.UseProgram(_pointPickProgram);
+        SetMatrix(_pointPickProgram, "uViewProj", vp);
+        SetFloat(_pointPickProgram, "uPointSize", MathF.Max(10f, 10f * (float)scaling));
+        _gl.DepthFunc(DepthFunction.Lequal);
+        _gl.BindVertexArray(_vertexVao);
+        for (int i = 0; i < _vertexIds.Length; i++)
+        {
+            SetVec4(_pointPickProgram, "uPickColor", EncodeId(_vertexIds[i]));
+            _gl.DrawArrays(PrimitiveType.Points, i, 1);
+        }
+        _gl.DepthFunc(DepthFunction.Less);
         _gl.Finish();
+        return ReadNearestIdInBox(px, py, pixelW, pixelH, radius);
+    }
 
-        int px = Math.Clamp((int)(dipPos.X * scaling), 0, pixelW - 1);
-        int py = Math.Clamp(pixelH - 1 - (int)(dipPos.Y * scaling), 0, pixelH - 1);
+    private int PickEdgeFromFbo(Matrix4x4 vp, int px, int py, int pixelW, int pixelH, int radius)
+    {
+        if (_gl == null || _edgeRanges.Length == 0) return 0;
+        _gl.UseProgram(_pickProgram);
+        SetMatrix(_pickProgram, "uViewProj", vp);
+        _gl.DepthFunc(DepthFunction.Lequal);
+        _gl.BindVertexArray(_edgeVao);
+        SetLineWidth(4.0f);
+        for (int i = 0; i < _edgeRanges.Length; i++)
+        {
+            var er = _edgeRanges[i];
+            SetVec4(_pickProgram, "uPickColor", EncodeId(er.EdgeId));
+            _gl.DrawArrays(PrimitiveType.LineStrip, (int)er.VertexOffset, er.VertexCount);
+        }
+        _gl.DepthFunc(DepthFunction.Less);
+        _gl.Finish();
+        return ReadNearestIdInBox(px, py, pixelW, pixelH, radius);
+    }
 
-        int radius = SelectionFilter == SelectionFilter.Edge ? Math.Max(6, (int)Math.Ceiling(6.0 * scaling)) : 0;
+    private unsafe int PickFaceFromFbo(Matrix4x4 vp, int px, int py, int pixelW, int pixelH)
+    {
+        if (_gl == null || _faceRanges.Length == 0) return 0;
+        _gl.UseProgram(_pickProgram);
+        SetMatrix(_pickProgram, "uViewProj", vp);
+        _gl.DepthFunc(DepthFunction.Less);
+        _gl.BindVertexArray(_faceVao);
+        for (int i = 0; i < _faceRanges.Length; i++)
+        {
+            var fr = _faceRanges[i];
+            if (HiddenFaceIds.Contains(fr.FaceId)) continue;
+            SetVec4(_pickProgram, "uPickColor", EncodeId(fr.FaceId));
+            _gl.DrawElements(PrimitiveType.Triangles, fr.IndexCount, DrawElementsType.UnsignedInt, (void*)(fr.IndexOffset * sizeof(uint)));
+        }
+        _gl.Finish();
+        return ReadNearestIdInBox(px, py, pixelW, pixelH, 0);
+    }
+
+    private unsafe int ReadNearestIdInBox(int px, int py, int pixelW, int pixelH, int radius)
+    {
+        if (_gl == null) return 0;
         int x0 = Math.Max(0, px - radius);
         int y0 = Math.Max(0, py - radius);
         int x1 = Math.Min(pixelW - 1, px + radius);
@@ -539,11 +722,7 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
                 }
             }
         }
-
-        if (bestId <= 0) return default;
-        return new EntityRef(
-            SelectionFilter == SelectionFilter.Edge ? EntityKind.Edge : EntityKind.Face,
-            bestId);
+        return bestId;
     }
 
     private unsafe void EnsurePickFramebuffer(int w, int h)
@@ -685,6 +864,12 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
         if (loc >= 0) _gl.UniformMatrix4(loc, 1, false, (float*)&mat);
     }
 
+    private void SetFloat(uint prog, string name, float v)
+    {
+        int loc = _gl!.GetUniformLocation(prog, name);
+        if (loc >= 0) _gl.Uniform1(loc, v);
+    }
+
     private void SetVec3(uint prog, string name, Vector3 v)
     {
         int loc = _gl!.GetUniformLocation(prog, name);
@@ -757,6 +942,38 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
         uniform vec4 uPickColor;
         out vec4 FragColor;
         void main() {
+            FragColor = uPickColor;
+        }
+        """;
+
+    private const string PointVertexShader = """
+        layout(location = 0) in vec3 aPos;
+        uniform mat4 uViewProj;
+        uniform float uPointSize;
+        void main() {
+            gl_Position = uViewProj * vec4(aPos, 1.0);
+            gl_PointSize = uPointSize;
+        }
+        """;
+
+    private const string PointFragmentShader = """
+        uniform vec4 uColor;
+        out vec4 FragColor;
+        void main() {
+            vec2 c = gl_PointCoord - vec2(0.5);
+            float r2 = dot(c, c);
+            if (r2 > 0.25) discard;
+            vec3 col = r2 > 0.16 ? uColor.rgb * 0.35 : uColor.rgb;
+            FragColor = vec4(col, uColor.a);
+        }
+        """;
+
+    private const string PointPickFragmentShader = """
+        uniform vec4 uPickColor;
+        out vec4 FragColor;
+        void main() {
+            vec2 c = gl_PointCoord - vec2(0.5);
+            if (dot(c, c) > 0.25) discard;
             FragColor = uPickColor;
         }
         """;

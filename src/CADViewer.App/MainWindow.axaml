@@ -23,9 +23,11 @@
 
         <!-- Selection Filter -->
         <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,14,0">
-          <TextBlock Text="拾取:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,4,0"/>
-          <Button Classes="tool-btn" Classes.active="{Binding IsFaceFilter}" Click="OnFilterFaceClick" Content="面 (Face)" />
-          <Button Classes="tool-btn" Classes.active="{Binding IsEdgeFilter}" Click="OnFilterEdgeClick" Content="边 (Edge)" />
+          <TextBlock Text="选取:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,4,0"/>
+          <Button Classes="tool-btn" Classes.active="{Binding IsFreeFilter}" Click="OnFilterFreeClick" Content="自由" />
+          <Button Classes="tool-btn" Classes.active="{Binding IsVertexFilter}" Click="OnFilterVertexClick" Content="点" />
+          <Button Classes="tool-btn" Classes.active="{Binding IsEdgeFilter}" Click="OnFilterEdgeClick" Content="边" />
+          <Button Classes="tool-btn" Classes.active="{Binding IsFaceFilter}" Click="OnFilterFaceClick" Content="面" />
         </StackPanel>
 
         <!-- Shading Mode -->

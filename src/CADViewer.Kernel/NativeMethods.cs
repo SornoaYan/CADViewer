@@ -85,11 +85,17 @@ internal static partial class NativeMethods
     [LibraryImport(LibName, EntryPoint = "ck_get_edge_lines")]
     internal static partial KernelStatus GetEdgeLines(nint session, out RawEdgeLines lines);
 
+    [LibraryImport(LibName, EntryPoint = "ck_get_vertex_points")]
+    internal static partial KernelStatus GetVertexPoints(nint session, out RawVertexPoints points);
+
     [LibraryImport(LibName, EntryPoint = "ck_inspect_face")]
     internal static partial KernelStatus InspectFace(nint session, int faceId, out FaceInfo info);
 
     [LibraryImport(LibName, EntryPoint = "ck_inspect_edge")]
     internal static partial KernelStatus InspectEdge(nint session, int edgeId, out EdgeInfo info);
+
+    [LibraryImport(LibName, EntryPoint = "ck_inspect_vertex")]
+    internal static partial KernelStatus InspectVertex(nint session, int vertexId, out VertexInfo info);
 
     [LibraryImport(LibName, EntryPoint = "ck_measure_min_distance")]
     internal static partial KernelStatus MeasureMinDistance(nint session, EntityRef a, EntityRef b, out DistanceResult result);

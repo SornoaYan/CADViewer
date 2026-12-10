@@ -110,6 +110,20 @@ typedef struct ck_edge_lines_t {
     uint32_t edge_range_count;
 } ck_edge_lines_t;
 
+typedef struct ck_vertex_points_t {
+    const float* positions;    /* 3 * vertex_count */
+    const int32_t* vertex_ids; /* vertex_count (1-based OCCT map ID) */
+    uint32_t vertex_count;
+} ck_vertex_points_t;
+
+typedef struct ck_vertex_info_t {
+    int32_t vertex_id;
+    double position[3];
+    double tolerance;
+    int32_t incident_edge_count;
+    int32_t incident_face_count;
+} ck_vertex_info_t;
+
 typedef struct ck_face_info_t {
     int32_t face_id;
     int32_t surface_type; /* ck_surface_type_t */
@@ -171,10 +185,12 @@ CK_API const char* ck_get_assembly_tree_json(ck_session_t session);
 CK_API int32_t ck_tessellate(ck_session_t session, double linear_deflection, double angular_deflection);
 CK_API int32_t ck_get_face_mesh(ck_session_t session, ck_face_mesh_t* out_mesh);
 CK_API int32_t ck_get_edge_lines(ck_session_t session, ck_edge_lines_t* out_lines);
+CK_API int32_t ck_get_vertex_points(ck_session_t session, ck_vertex_points_t* out_points);
 
 /* B-Rep Inspection */
 CK_API int32_t ck_inspect_face(ck_session_t session, int32_t face_id, ck_face_info_t* out_info);
 CK_API int32_t ck_inspect_edge(ck_session_t session, int32_t edge_id, ck_edge_info_t* out_info);
+CK_API int32_t ck_inspect_vertex(ck_session_t session, int32_t vertex_id, ck_vertex_info_t* out_info);
 
 /* Precision Measurement */
 CK_API int32_t ck_measure_min_distance(ck_session_t session, ck_entity_ref_t a, ck_entity_ref_t b, ck_distance_result_t* out_res);

@@ -12,6 +12,10 @@ public sealed record EdgeLinesData(
     float[] Positions,
     EdgeRange[] EdgeRanges);
 
+public sealed record VertexPointsData(
+    float[] Positions,
+    int[] VertexIds);
+
 public sealed class CadKernelException : Exception
 {
     public KernelStatus Status { get; }
@@ -121,6 +125,23 @@ public sealed class CadSession : IDisposable
         return new EdgeLinesData(positions, ranges);
     }
 
+    public unsafe VertexPointsData GetVertexPoints()
+    {
+        EnsureNotDisposed();
+        ThrowIfError(NativeMethods.GetVertexPoints(_handle, out var raw), "Failed to get vertex points");
+
+        var positions = new float[raw.VertexCount * 3];
+        var ids = new int[raw.VertexCount];
+
+        if (raw.VertexCount > 0 && raw.Positions != null && raw.VertexIds != null)
+        {
+            new ReadOnlySpan<float>(raw.Positions, positions.Length).CopyTo(positions);
+            new ReadOnlySpan<int>(raw.VertexIds, ids.Length).CopyTo(ids);
+        }
+
+        return new VertexPointsData(positions, ids);
+    }
+
     public FaceInfo InspectFace(int faceId)
     {
         EnsureNotDisposed();
@@ -132,6 +153,13 @@ public sealed class CadSession : IDisposable
     {
         EnsureNotDisposed();
         ThrowIfError(NativeMethods.InspectEdge(_handle, edgeId, out var info), $"Failed to inspect edge {edgeId}");
+        return info;
+    }
+
+    public VertexInfo InspectVertex(int vertexId)
+    {
+        EnsureNotDisposed();
+        ThrowIfError(NativeMethods.InspectVertex(_handle, vertexId, out var info), $"Failed to inspect vertex {vertexId}");
         return info;
     }
 

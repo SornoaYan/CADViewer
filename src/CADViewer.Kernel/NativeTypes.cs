@@ -116,6 +116,24 @@ public unsafe struct RawEdgeLines
 }
 
 [StructLayout(LayoutKind.Sequential)]
+public unsafe struct RawVertexPoints
+{
+    public float* Positions;
+    public int* VertexIds;
+    public uint VertexCount;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct VertexInfo
+{
+    public int VertexId;
+    public fixed double Position[3];
+    public double Tolerance;
+    public int IncidentEdgeCount;
+    public int IncidentFaceCount;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 public unsafe struct FaceInfo
 {
     public int FaceId;

@@ -25,7 +25,20 @@ unsafe
     session.Tessellate(linearDeflection: 0.1, angularDeflection: 0.5);
     var faceMesh = session.GetFaceMesh();
     var edgeLines = session.GetEdgeLines();
-    Console.WriteLine($"[4] Tessellated: {faceMesh.Positions.Length / 3} vertices, {faceMesh.Indices.Length / 3} triangles, {faceMesh.FaceRanges.Length} faces; {edgeLines.EdgeRanges.Length} edges");
+    var vertexPoints = session.GetVertexPoints();
+    Console.WriteLine($"[4] Tessellated: {faceMesh.Positions.Length / 3} mesh verts, {faceMesh.Indices.Length / 3} triangles, {faceMesh.FaceRanges.Length} faces; {edgeLines.EdgeRanges.Length} edges; {vertexPoints.VertexIds.Length} B-Rep vertices");
+    if (vertexPoints.VertexIds.Length != stats.VertexCount)
+    {
+        throw new Exception($"Vertex count mismatch: expected {stats.VertexCount}, got {vertexPoints.VertexIds.Length}");
+    }
+    var v1 = session.InspectVertex(1);
+    Console.WriteLine($"[4b] Vertex #1: Pos=({v1.Position[0]:F2}, {v1.Position[1]:F2}, {v1.Position[2]:F2}), Tol={v1.Tolerance:G3}, Edges={v1.IncidentEdgeCount}, Faces={v1.IncidentFaceCount}");
+    if (v1.IncidentEdgeCount <= 0 || v1.IncidentFaceCount <= 0)
+    {
+        throw new Exception($"Unexpected vertex adjacency: edges={v1.IncidentEdgeCount}, faces={v1.IncidentFaceCount}");
+    }
+    var vDist = session.MeasureMinDistance(new EntityRef(EntityKind.Vertex, 1), new EntityRef(EntityKind.Vertex, 2));
+    Console.WriteLine($"[4c] Vertex #1 <-> Vertex #2 MinDist={vDist.Distance:F4} mm");
     foreach (var fr in faceMesh.FaceRanges)
     {
         Console.WriteLine($"    FaceRange #{fr.FaceId} ({fr.SurfaceType}): RGBA=({fr.ColorRgba[0]:F2}, {fr.ColorRgba[1]:F2}, {fr.ColorRgba[2]:F2}, {fr.ColorRgba[3]:F2})");

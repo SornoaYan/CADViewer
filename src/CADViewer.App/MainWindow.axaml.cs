@@ -18,9 +18,9 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = _vm;
 
-        _vm.ModelLoaded += (faces, edges, bmin, bmax) =>
+        _vm.ModelLoaded += (faces, edges, vertices, bmin, bmax) =>
         {
-            Viewport.SetModelData(faces, edges, bmin, bmax);
+            Viewport.SetModelData(faces, edges, vertices, bmin, bmax);
             RedrawOverlayLabels();
         };
 
@@ -154,19 +154,20 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnFilterFaceClick(object? sender, RoutedEventArgs e)
+    private void SetSelectionFilter(SelectionFilter filter)
     {
-        _vm.IsFaceFilter = true;
-        _vm.IsEdgeFilter = false;
-        Viewport.SelectionFilter = SelectionFilter.Face;
+        _vm.IsFreeFilter = filter == SelectionFilter.Free;
+        _vm.IsVertexFilter = filter == SelectionFilter.Vertex;
+        _vm.IsEdgeFilter = filter == SelectionFilter.Edge;
+        _vm.IsFaceFilter = filter == SelectionFilter.Face;
+        Viewport.SelectionFilter = filter;
+        Viewport.RefreshView();
     }
 
-    private void OnFilterEdgeClick(object? sender, RoutedEventArgs e)
-    {
-        _vm.IsFaceFilter = false;
-        _vm.IsEdgeFilter = true;
-        Viewport.SelectionFilter = SelectionFilter.Edge;
-    }
+    private void OnFilterFreeClick(object? sender, RoutedEventArgs e) => SetSelectionFilter(SelectionFilter.Free);
+    private void OnFilterVertexClick(object? sender, RoutedEventArgs e) => SetSelectionFilter(SelectionFilter.Vertex);
+    private void OnFilterEdgeClick(object? sender, RoutedEventArgs e) => SetSelectionFilter(SelectionFilter.Edge);
+    private void OnFilterFaceClick(object? sender, RoutedEventArgs e) => SetSelectionFilter(SelectionFilter.Face);
 
     private void OnShadedClick(object? sender, RoutedEventArgs e)
     {

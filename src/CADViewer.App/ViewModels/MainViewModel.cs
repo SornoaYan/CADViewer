@@ -55,9 +55,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _statusStats = "未加载模型";
     [ObservableProperty] private string _statusMessage = "请点击「打开 STEP」或「内置示例」加载数模";
     [ObservableProperty] private string _cameraModeText = "透视";
-    [ObservableProperty] private string _selectionSummary = "单击 3D 模型上的面或边以查看 B-Rep 属性";
-    [ObservableProperty] private bool _isFaceFilter = true;
+    [ObservableProperty] private string _selectionSummary = "单击 3D 模型上的点、边或面以查看 B-Rep 属性";
+    [ObservableProperty] private bool _isFreeFilter = true;
+    [ObservableProperty] private bool _isVertexFilter;
     [ObservableProperty] private bool _isEdgeFilter;
+    [ObservableProperty] private bool _isFaceFilter;
     [ObservableProperty] private bool _isShadedMode = true;
     [ObservableProperty] private bool _isWireframeMode;
     [ObservableProperty] private bool _isColorByFaceTypeMode;
@@ -68,7 +70,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnMeasureBannerTextChanged(string value) => OnPropertyChanged(nameof(HasMeasureBanner));
 
-    public event Action<FaceMeshData, EdgeLinesData, Vector3, Vector3>? ModelLoaded;
+    public event Action<FaceMeshData, EdgeLinesData, VertexPointsData, Vector3, Vector3>? ModelLoaded;
     public event Action<EntityRef, EntityRef>? SelectionChanged;
     public event Action<MeasurementOverlayLine>? MeasurementLineAdded;
     public event Action? MeasurementLinesCleared;
@@ -82,6 +84,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         var faces = _session.GetFaceMesh();
         var edges = _session.GetEdgeLines();
+        var vertices = _session.GetVertexPoints();
 
         Vector3 bmin, bmax;
         unsafe
@@ -95,14 +98,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         WindowTitle = $"CADViewer — {Path.GetFileName(path)}";
         StatusStats = $"实体: {stats.SolidCount}  |  面: {stats.FaceCount}  |  边: {stats.EdgeCount}  |  顶点: {stats.VertexCount}";
         StatusMessage = $"已加载 {Path.GetFileName(path)} ({faces.Indices.Length / 3} 三角面片)";
-        SelectionSummary = "单击 3D 模型上的面或边以查看 B-Rep 属性";
+        SelectionSummary = "单击 3D 模型上的点、边或面以查看 B-Rep 属性";
         InspectorRows.Clear();
         Measurements.Clear();
         _measureFirstEntity = default;
         ActiveMeasureMode = MeasureMode.None;
         MeasureBannerText = string.Empty;
 
-        ModelLoaded?.Invoke(faces, edges, bmin, bmax);
+        ModelLoaded?.Invoke(faces, edges, vertices, bmin, bmax);
     }
 
     public string EnsureBuiltInSampleStep()
@@ -153,7 +156,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             SelectionChanged?.Invoke(entity, default);
             var label = FormatEntityName(entity);
             MeasureBannerText = ActiveMeasureMode == MeasureMode.MinDistance
-                ? $"最短距离：已选实体 A ({label})，请单击第二个面或边..."
+                ? $"最短距离：已选实体 A ({label})，请单击第二个点、边或面..."
                 : $"夹角测量：已选实体 A ({label})，请单击第二个面或边...";
         }
         else
@@ -197,7 +200,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
 
             MeasureBannerText = ActiveMeasureMode == MeasureMode.MinDistance
-                ? "最短距离模式：请单击两个面或边进行下一次测量"
+                ? "最短距离模式：请单击两个点、边或面进行下一次测量"
                 : "夹角测量模式：请单击两个面或边进行下一次测量";
         }
     }
@@ -231,7 +234,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _measureFirstEntity = default;
         MeasureBannerText = ActiveMeasureMode switch
         {
-            MeasureMode.MinDistance => "最短距离模式：请依次单击两个面或边",
+            MeasureMode.MinDistance => "最短距离模式：请依次单击两个点、边或面",
             MeasureMode.Angle => "夹角测量模式：请依次单击两个面或边（支持平面、圆柱/圆锥轴线、直线/圆弧）",
             _ => string.Empty
         };
@@ -333,6 +336,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 InspectorRows.Add(new PropertyRow("起点", $"({info.StartPt[0]:F2}, {info.StartPt[1]:F2}, {info.StartPt[2]:F2})"));
                 InspectorRows.Add(new PropertyRow("终点", $"({info.EndPt[0]:F2}, {info.EndPt[1]:F2}, {info.EndPt[2]:F2})"));
             }
+        }
+        else if (entity.Kind == EntityKind.Vertex)
+        {
+            var info = _session.InspectVertex(entity.Id);
+            SelectionSummary = $"顶点 #{info.VertexId} — B-Rep 顶点 (Vertex)";
+            InspectorRows.Add(new PropertyRow("实体编号", $"Vertex #{info.VertexId}"));
+            InspectorRows.Add(new PropertyRow("实体类型", "顶点 (Vertex)"));
+            unsafe
+            {
+                InspectorRows.Add(new PropertyRow("X 坐标", $"{info.Position[0]:F4} mm"));
+                InspectorRows.Add(new PropertyRow("Y 坐标", $"{info.Position[1]:F4} mm"));
+                InspectorRows.Add(new PropertyRow("Z 坐标", $"{info.Position[2]:F4} mm"));
+                InspectorRows.Add(new PropertyRow("三维坐标", $"({info.Position[0]:F3}, {info.Position[1]:F3}, {info.Position[2]:F3})"));
+            }
+            InspectorRows.Add(new PropertyRow("拓扑公差", $"{info.Tolerance:G4} mm"));
+            InspectorRows.Add(new PropertyRow("关联边数", $"{info.IncidentEdgeCount} 条"));
+            InspectorRows.Add(new PropertyRow("关联面数", $"{info.IncidentFaceCount} 个"));
         }
     }
 
