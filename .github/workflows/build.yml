@@ -130,12 +130,10 @@ jobs:
             --title "CADViewer ${GITHUB_REF_NAME}" \
             --notes "## CADViewer ${GITHUB_REF_NAME}
 
-          ### 新特性 / Highlights
-          - **系统默认方式直接打开 STEP / STP**：支持 Windows 命令行传参与 macOS Finder Apple Events（\`IActivatableLifetime\` + 现代 \`org.iso.step\` UTI 声明），双击数模文件直接加载对应模型；已打开模型时再打开新文件自动新开独立窗口。
-          - **窗口拖放打开（Drag & Drop）**：支持将单个或多个 \`.step\` / \`.stp\` 文件直接拖入窗口打开（多文件自动新开独立窗口）。
-          - **简洁空状态体验**：移除内置示例自动加载，无外部文件时呈现清晰引导界面，打开文件后自动进入 3D 检视。
-          - **Windows 中文 / Unicode 路径修复**：原生内核与进程清单双层支持 UTF-8 路径，双击中文目录或中文文件名数模无障碍。
-          - **全新跨平台应用图标**：内置全新 3D B-Rep 工业风格高清图标（Windows \`.ico\` + macOS Retina \`.icns\`）。
+          ### 修复与优化 / Fixes & Improvements
+          - **动态紧凑视锥体与 OpenGL 投影矩阵**：基于模型世界包围盒每帧动态计算近/远裁剪面，并采用标准 OpenGL NDC `[-1, 1]` 透视/正交投影，彻底解决大型装配体放大后被远/近裁剪面平切的问题并提升 24-bit 深度缓冲精度。
+          - **光标 3D 锚点缩放（Zoom-to-Cursor）**：新增 CPU 端分层 AABB 加速射线求交器，滚轮缩放自动锚定光标下真实模型表面点并同步更新焦点深度（在镂空/空白处自动推穿悬空焦点），消除越缩移动距离越小及卡死现象。
+          - **B-Rep 顶点拓扑去重**：将 OpenCASCADE 顶点关联边/面查询由 `TopExp::MapShapesAndAncestors` 修复为 `TopExp::MapShapesAndUniqueAncestors(..., Standard_False)`，解决关联边数/面数重复翻倍（如标准角点报 6 边 6 面）的问题，并补充长方体角点回归校验。
 
           ### 下载说明 / Downloads
           - **macOS (Apple Silicon)**: 下载 \`CADViewer-${GITHUB_REF_NAME}-macos-arm64.zip\`，解压后将 \`CADViewer.app\` 拖入 \`/Applications\` 即可使用，并可在 Finder 文件「显示简介 → 打开方式」中设为 \`.step\` / \`.stp\` 默认应用。

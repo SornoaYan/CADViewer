@@ -462,8 +462,8 @@ CK_API int32_t ck_load_step(ck_session_t session, const char* utf8_path) {
     TopExp::MapShapes(s->root_shape, TopAbs_FACE, s->faces);
     TopExp::MapShapes(s->root_shape, TopAbs_EDGE, s->edges);
     TopExp::MapShapes(s->root_shape, TopAbs_VERTEX, s->vertices);
-    TopExp::MapShapesAndAncestors(s->root_shape, TopAbs_VERTEX, TopAbs_EDGE, s->vertex_edges);
-    TopExp::MapShapesAndAncestors(s->root_shape, TopAbs_VERTEX, TopAbs_FACE, s->vertex_faces);
+    TopExp::MapShapesAndUniqueAncestors(s->root_shape, TopAbs_VERTEX, TopAbs_EDGE, s->vertex_edges, Standard_False);
+    TopExp::MapShapesAndUniqueAncestors(s->root_shape, TopAbs_VERTEX, TopAbs_FACE, s->vertex_faces, Standard_False);
 
     s->face_colors.assign(static_cast<size_t>(s->faces.Extent() + 1), RgbaColor{});
 

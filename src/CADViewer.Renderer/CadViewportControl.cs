@@ -55,6 +55,7 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
     private FaceMeshData? _pendingFaces;
     private EdgeLinesData? _pendingEdges;
     private VertexPointsData? _pendingVertices;
+    private SceneRaycaster? _raycaster;
     private bool _hasPendingUpload;
     private Point? _pendingPickDip;
 
@@ -89,6 +90,7 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
         _pendingFaces = faces;
         _pendingEdges = edges;
         _pendingVertices = vertices;
+        _raycaster = new SceneRaycaster(faces, bboxMin, bboxMax);
         _hasPendingUpload = true;
 
         HiddenFaceIds.Clear();
@@ -811,7 +813,9 @@ public sealed class CadViewportControl : OpenGlControlBase, ICustomHitTest
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);
-        Camera.Zoom((float)e.Delta.Y);
+        var pos = e.GetPosition(this);
+        Camera.ZoomAtCursor((float)e.Delta.Y, pos.X, pos.Y, Bounds.Width, Bounds.Height, _raycaster, HiddenFaceIds);
+        e.Handled = true;
         RequestNextFrameRendering();
         ViewportUpdated?.Invoke();
     }

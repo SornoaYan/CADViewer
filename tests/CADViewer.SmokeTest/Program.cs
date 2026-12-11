@@ -37,6 +37,27 @@ unsafe
     {
         throw new Exception($"Unexpected vertex adjacency: edges={v1.IncidentEdgeCount}, faces={v1.IncidentFaceCount}");
     }
+    int boxCornersChecked = 0;
+    for (int vid = 1; vid <= stats.VertexCount; vid++)
+    {
+        var vi = session.InspectVertex(vid);
+        bool isBoxCorner =
+            (Math.Abs(vi.Position[0]) < 1e-4 || Math.Abs(vi.Position[0] - 100.0) < 1e-4) &&
+            (Math.Abs(vi.Position[1]) < 1e-4 || Math.Abs(vi.Position[1] - 60.0) < 1e-4) &&
+            (Math.Abs(vi.Position[2]) < 1e-4 || Math.Abs(vi.Position[2] - 30.0) < 1e-4);
+        if (isBoxCorner)
+        {
+            boxCornersChecked++;
+            if (vi.IncidentEdgeCount != 3 || vi.IncidentFaceCount != 3)
+            {
+                throw new Exception($"Box corner Vertex #{vid} expected 3 edges & 3 faces (unique ancestors), got edges={vi.IncidentEdgeCount}, faces={vi.IncidentFaceCount}");
+            }
+        }
+    }
+    if (boxCornersChecked != 8)
+    {
+        throw new Exception($"Expected 8 box corner vertices, found {boxCornersChecked}");
+    }
     var vDist = session.MeasureMinDistance(new EntityRef(EntityKind.Vertex, 1), new EntityRef(EntityKind.Vertex, 2));
     Console.WriteLine($"[4c] Vertex #1 <-> Vertex #2 MinDist={vDist.Distance:F4} mm");
     foreach (var fr in faceMesh.FaceRanges)
