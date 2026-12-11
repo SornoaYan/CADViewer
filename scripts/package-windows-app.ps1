@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$OcctBinDir,
-    [string]$Version = "v0.3.0",
+    [string]$Version = "v0.4.0",
     [string]$ZipPath = "",
     [switch]$StageNativeOnly
 )
@@ -85,14 +85,6 @@ dotnet publish (Join-Path $RepoRoot "src\CADViewer.App\CADViewer.App.csproj") `
 
 if ($LASTEXITCODE -ne 0) {
     throw "dotnet publish failed with exit code $LASTEXITCODE"
-}
-
-# Copy bundled sample STEP
-$SampleSrc = Join-Path $RepoRoot "samples\demo_block_with_hole.step"
-if (Test-Path $SampleSrc) {
-    $SampleDstDir = Join-Path $PublishDir "samples"
-    New-Item -ItemType Directory -Path $SampleDstDir -Force | Out-Null
-    Copy-Item -Path $SampleSrc -Destination $SampleDstDir -Force
 }
 
 # Also place native DLLs alongside CADViewer.App.exe for reliable Windows DLL resolution

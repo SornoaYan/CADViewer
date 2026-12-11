@@ -131,10 +131,12 @@ jobs:
             --notes "## CADViewer ${GITHUB_REF_NAME}
 
           ### 新特性 / Highlights
-          - **四种选取模式（默认「自由」）**：支持 **自由 / 点 / 边 / 面** 四种模式；「自由」模式下按 点 → 边 → 面 分层优先级直接拾取任意 B-Rep 实体并实时查看详细参数。
-          - **B-Rep 顶点渲染与检视**：支持三维坐标、拓扑公差及关联边/面数量查看，最短距离测量支持点/边/面任意组合。
-          - **双端便携打包**：macOS ARM64（自包含 \`.app\`，内置 OCCT Frameworks）与 Windows x64（自包含便携 \`.zip\`，内置 OCCT 运行时 DLL），开箱即用。
+          - **系统默认方式直接打开 STEP / STP**：支持 Windows 命令行传参与 macOS Finder Apple Events（\`IActivatableLifetime\` + 现代 \`org.iso.step\` UTI 声明），双击数模文件直接加载对应模型；已打开模型时再打开新文件自动新开独立窗口。
+          - **窗口拖放打开（Drag & Drop）**：支持将单个或多个 \`.step\` / \`.stp\` 文件直接拖入窗口打开（多文件自动新开独立窗口）。
+          - **简洁空状态体验**：移除内置示例自动加载，无外部文件时呈现清晰引导界面，打开文件后自动进入 3D 检视。
+          - **Windows 中文 / Unicode 路径修复**：原生内核与进程清单双层支持 UTF-8 路径，双击中文目录或中文文件名数模无障碍。
+          - **全新跨平台应用图标**：内置全新 3D B-Rep 工业风格高清图标（Windows \`.ico\` + macOS Retina \`.icns\`）。
 
           ### 下载说明 / Downloads
-          - **macOS (Apple Silicon)**: 下载 \`CADViewer-${GITHUB_REF_NAME}-macos-arm64.zip\`，解压后将 \`CADViewer.app\` 拖入 \`/Applications\` 即可使用。
-          - **Windows (x64)**: 下载 \`CADViewer-${GITHUB_REF_NAME}-win-x64.zip\`，解压后直接运行 \`CADViewer.App.exe\`。"
+          - **macOS (Apple Silicon)**: 下载 \`CADViewer-${GITHUB_REF_NAME}-macos-arm64.zip\`，解压后将 \`CADViewer.app\` 拖入 \`/Applications\` 即可使用，并可在 Finder 文件「显示简介 → 打开方式」中设为 \`.step\` / \`.stp\` 默认应用。
+          - **Windows (x64)**: 下载 \`CADViewer-${GITHUB_REF_NAME}-win-x64.zip\`，解压后运行 \`CADViewer.App.exe\`，或在 \`.step\` / \`.stp\` 文件右键「打开方式」中设为默认应用。"

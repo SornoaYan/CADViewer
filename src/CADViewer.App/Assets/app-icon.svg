@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="34%" r="68%">
+      <stop offset="0%" stop-color="#1F2D44"/>
+      <stop offset="50%" stop-color="#121926"/>
+      <stop offset="100%" stop-color="#0B0F18"/>
+    </radialGradient>
+    <linearGradient id="topFace" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#BAEAFF"/>
+      <stop offset="100%" stop-color="#2EB2F5"/>
+    </linearGradient>
+    <linearGradient id="leftFace" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1D80E0"/>
+      <stop offset="100%" stop-color="#113E8A"/>
+    </linearGradient>
+    <linearGradient id="rightFace" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0FA59B"/>
+      <stop offset="100%" stop-color="#0B4E60"/>
+    </linearGradient>
+    <linearGradient id="boreWall" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0A2044"/>
+      <stop offset="100%" stop-color="#38A8DE"/>
+    </linearGradient>
+    <clipPath id="boreClip">
+      <ellipse cx="512" cy="378" rx="140" ry="81"/>
+    </clipPath>
+  </defs>
+  <rect x="66" y="66" width="892" height="892" rx="230" fill="url(#bg)" stroke="#94A3B8" stroke-opacity="0.24" stroke-width="5"/>
+  <!-- Left Face -->
+  <polygon points="321,488 512,598 512,938 321,828" transform="translate(0,-110)" fill="url(#leftFace)"/>
+  <!-- Right Face -->
+  <polygon points="512,598 703,488 703,828 512,938" transform="translate(0,-110)" fill="url(#rightFace)"/>
+  <!-- Top Face -->
+  <polygon points="512,378 703,488 512,598 321,488" transform="translate(0,-110)" fill="url(#topFace)"/>
+  <!-- Bore -->
+  <g clip-path="url(#boreClip)">
+    <ellipse cx="512" cy="378" rx="140" ry="81" fill="url(#boreWall)"/>
+    <ellipse cx="512" cy="498" rx="140" ry="81" fill="#0B1629"/>
+  </g>
+  <ellipse cx="512" cy="378" rx="140" ry="81" fill="none" stroke="#E8F8FF" stroke-width="8"/>
+  <!-- B-Rep Edges -->
+  <polyline points="512,268 703,378 512,488 321,378 512,268" fill="none" stroke="#E8F8FF" stroke-width="9" stroke-linejoin="round"/>
+  <polyline points="321,378 321,718 512,828 703,718 703,378" fill="none" stroke="#BAE6FD" stroke-opacity="0.8" stroke-width="9" stroke-linejoin="round"/>
+  <line x1="512" y1="488" x2="512" y2="828" stroke="#E8F8FF" stroke-width="9"/>
+  <!-- Measurement accent -->
+  <line x1="422" y1="326" x2="602" y2="430" stroke="#34D399" stroke-width="8" stroke-linecap="round"/>
+  <!-- B-Rep Highlight Vertices -->
+  <g fill="#34D399">
+    <circle cx="512" cy="268" r="16"/><circle cx="703" cy="378" r="16"/>
+    <circle cx="512" cy="488" r="16"/><circle cx="321" cy="378" r="16"/>
+    <circle cx="512" cy="828" r="16"/>
+  </g>
+  <g fill="#F0FDFA">
+    <circle cx="512" cy="268" r="8"/><circle cx="703" cy="378" r="8"/>
+    <circle cx="512" cy="488" r="8"/><circle cx="321" cy="378" r="8"/>
+    <circle cx="512" cy="828" r="8"/>
+  </g>
+</svg>

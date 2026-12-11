@@ -53,9 +53,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private string _windowTitle = "CADViewer — STEP B-Rep 查看器";
     [ObservableProperty] private string _statusStats = "未加载模型";
-    [ObservableProperty] private string _statusMessage = "请点击「打开 STEP」或「内置示例」加载数模";
+    [ObservableProperty] private string _statusMessage = "请点击「打开 STEP」或将 STEP 文件拖入窗口";
     [ObservableProperty] private string _cameraModeText = "透视";
     [ObservableProperty] private string _selectionSummary = "单击 3D 模型上的点、边或面以查看 B-Rep 属性";
+    [ObservableProperty] private bool _hasLoadedModel;
     [ObservableProperty] private bool _isFreeFilter = true;
     [ObservableProperty] private bool _isVertexFilter;
     [ObservableProperty] private bool _isEdgeFilter;
@@ -104,32 +105,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _measureFirstEntity = default;
         ActiveMeasureMode = MeasureMode.None;
         MeasureBannerText = string.Empty;
+        HasLoadedModel = true;
 
         ModelLoaded?.Invoke(faces, edges, vertices, bmin, bmax);
-    }
-
-    public string EnsureBuiltInSampleStep()
-    {
-        var baseDir = AppContext.BaseDirectory;
-        var candidates = new[]
-        {
-            Path.GetFullPath(Path.Combine(baseDir, "..", "Resources", "samples", "demo_block_with_hole.step")),
-            Path.Combine(baseDir, "samples", "demo_block_with_hole.step"),
-            Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "..", "samples", "demo_block_with_hole.step"))
-        };
-
-        foreach (var c in candidates)
-        {
-            if (File.Exists(c)) return c;
-        }
-
-        // Write generated sample to user-writable AppData/Temp (never mutate a signed .app bundle)
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        var root = string.IsNullOrWhiteSpace(appData) ? Path.GetTempPath() : appData;
-        var target = Path.Combine(root, "CADViewer", "samples", "demo_block_with_hole.step");
-        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        CadSession.GenerateSampleStep(target);
-        return target;
     }
 
     public void HandleEntityPicked(EntityRef entity)

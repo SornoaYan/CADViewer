@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -400,7 +401,8 @@ CK_API int32_t ck_load_step(ck_session_t session, const char* utf8_path) {
         return CK_ERR_INVALID_ARG;
     }
 
-    std::ifstream probe(utf8_path);
+    const auto fs_path = std::filesystem::u8path(utf8_path);
+    std::ifstream probe(fs_path, std::ios::binary);
     if (!probe.good()) {
         s->last_error = std::string("STEP file not found: ") + utf8_path;
         return CK_ERR_FILE_NOT_FOUND;

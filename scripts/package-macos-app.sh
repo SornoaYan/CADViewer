@@ -7,7 +7,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INSTALL=0
 REBUILD_NATIVE=0
-VERSION="0.3.0"
+VERSION="0.4.0"
 ZIP_PATH=""
 
 while [[ $# -gt 0 ]]; do
@@ -56,11 +56,11 @@ AVALONIA_TELEMETRY_OPTOUT=1 dotnet publish "$REPO_ROOT/src/CADViewer.App/CADView
   -o "$PUBLISH_DIR"
 
 echo "==> Assembling $APP_BUNDLE..."
-mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Frameworks" "$APP_BUNDLE/Contents/Resources/samples"
+mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Frameworks" "$APP_BUNDLE/Contents/Resources"
 rsync -a --exclude='*.pdb' "$PUBLISH_DIR/" "$APP_BUNDLE/Contents/MacOS/"
 
-if [[ -f "$REPO_ROOT/samples/demo_block_with_hole.step" ]]; then
-  cp "$REPO_ROOT/samples/demo_block_with_hole.step" "$APP_BUNDLE/Contents/Resources/samples/"
+if [[ -f "$REPO_ROOT/src/CADViewer.App/Assets/AppIcon.icns" ]]; then
+  cp "$REPO_ROOT/src/CADViewer.App/Assets/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 fi
 
 echo "==> Bundling transitive OCCT dylibs into Contents/Frameworks..."
@@ -157,6 +157,8 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
   <string>APPL</string>
   <key>CFBundleExecutable</key>
   <string>CADViewer.App</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
   <key>LSMinimumSystemVersion</key>
   <string>13.0</string>
   <key>NSHighResolutionCapable</key>
@@ -166,8 +168,16 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
     <dict>
       <key>CFBundleTypeName</key>
       <string>STEP CAD Model</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>AppIcon</string>
       <key>CFBundleTypeRole</key>
       <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Default</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>org.iso.step</string>
+      </array>
       <key>CFBundleTypeExtensions</key>
       <array>
         <string>step</string>
@@ -175,6 +185,34 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
         <string>STEP</string>
         <string>STP</string>
       </array>
+    </dict>
+  </array>
+  <key>UTImportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>org.iso.step</string>
+      <key>UTTypeDescription</key>
+      <string>STEP 3D CAD Model</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.data</string>
+        <string>public.content</string>
+        <string>public.3d-content</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>step</string>
+          <string>stp</string>
+        </array>
+        <key>public.mime-type</key>
+        <array>
+          <string>model/step</string>
+          <string>application/step</string>
+        </array>
+      </dict>
     </dict>
   </array>
 </dict>
@@ -247,5 +285,6 @@ if [[ "$INSTALL" -eq 1 ]]; then
   rm -rf /Applications/CADViewer.app
   ditto "$APP_BUNDLE" /Applications/CADViewer.app
   codesign --verify --deep --strict --verbose=2 /Applications/CADViewer.app >/dev/null
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/CADViewer.app >/dev/null 2>&1 || true
   echo "==> Installed successfully: /Applications/CADViewer.app"
 fi

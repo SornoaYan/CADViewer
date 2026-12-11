@@ -94,5 +94,26 @@ unsafe
         throw new Exception($"Volume mismatch: got {mass.Volume}");
     }
 
+    // Verify Unicode / CJK file path loading (critical for Windows double-click file association)
+    var unicodeDir = Path.Combine(Path.GetTempPath(), "CADViewer_中文路径测试");
+    Directory.CreateDirectory(unicodeDir);
+    var unicodeStep = Path.Combine(unicodeDir, "测试零件 01.step");
+    try
+    {
+        File.Copy(sampleStep, unicodeStep, overwrite: true);
+        using var unicodeSession = new CadSession();
+        unicodeSession.LoadStep(unicodeStep);
+        var uStats = unicodeSession.GetModelStats();
+        Console.WriteLine($"[9] Unicode Path Load OK: '{unicodeStep}' (Faces={uStats.FaceCount})");
+        if (uStats.FaceCount != stats.FaceCount)
+        {
+            throw new Exception($"Unicode path face count mismatch: expected {stats.FaceCount}, got {uStats.FaceCount}");
+        }
+    }
+    finally
+    {
+        try { Directory.Delete(unicodeDir, recursive: true); } catch { }
+    }
+
     Console.WriteLine("ALL SMOKE CHECKS PASSED!");
 }

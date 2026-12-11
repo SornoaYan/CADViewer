@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -12,11 +13,24 @@ namespace CADViewer.App;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _vm = new();
+    private string? _pendingInitialFilePath;
 
-    public MainWindow()
+    public bool HasLoadedModel => _vm.HasLoadedModel;
+    public bool HasPendingInitialFile => !string.IsNullOrEmpty(_pendingInitialFilePath);
+
+    public MainWindow() : this(null)
+    {
+    }
+
+    public MainWindow(string? initialFilePath)
     {
         InitializeComponent();
         DataContext = _vm;
+        _pendingInitialFilePath = initialFilePath;
+
+        AddHandler(DragDrop.DragOverEvent, OnWindowDragOver);
+        AddHandler(DragDrop.DragLeaveEvent, OnWindowDragLeave);
+        AddHandler(DragDrop.DropEvent, OnWindowDrop);
 
         _vm.ModelLoaded += (faces, edges, vertices, bmin, bmax) =>
         {
@@ -67,19 +81,76 @@ public partial class MainWindow : Window
 
         Opened += (_, _) =>
         {
-            // Auto-load built-in sample STEP so user immediately sees a live 3D model
-            try
+            var initial = _pendingInitialFilePath;
+            _pendingInitialFilePath = null;
+            if (!string.IsNullOrEmpty(initial))
             {
-                var sample = _vm.EnsureBuiltInSampleStep();
-                _vm.LoadStepFile(sample);
-            }
-            catch (Exception ex)
-            {
-                _vm.StatusMessage = $"示例加载失败: {ex.Message}";
+                OpenStepFile(initial);
             }
         };
 
         Closed += (_, _) => _vm.Dispose();
+    }
+
+    public void OpenStepFile(string path)
+    {
+        _pendingInitialFilePath = null;
+        try
+        {
+            _vm.LoadStepFile(path);
+        }
+        catch (Exception ex)
+        {
+            _vm.StatusMessage = $"加载失败 ({Path.GetFileName(path)}): {ex.Message}";
+        }
+    }
+
+    private void OnWindowDragOver(object? sender, DragEventArgs e)
+    {
+        var stepFiles = StartupFileResolver.ExtractFromStorageItems(e.DataTransfer.TryGetFiles(), stepOnly: true);
+        if (stepFiles.Count > 0)
+        {
+            e.DragEffects = DragDropEffects.Copy;
+            DragDropHintText.Text = stepFiles.Count == 1
+                ? $"即将打开: {Path.GetFileName(stepFiles[0])}"
+                : $"即将打开 {stepFiles.Count} 个 STEP 文件（其余自动新开窗口）";
+            DragDropOverlay.IsVisible = true;
+        }
+        else
+        {
+            e.DragEffects = DragDropEffects.None;
+            DragDropOverlay.IsVisible = false;
+        }
+
+        e.Handled = true;
+    }
+
+    private void OnWindowDragLeave(object? sender, DragEventArgs e)
+    {
+        DragDropOverlay.IsVisible = false;
+    }
+
+    private void OnWindowDrop(object? sender, DragEventArgs e)
+    {
+        DragDropOverlay.IsVisible = false;
+        var stepFiles = StartupFileResolver.ExtractFromStorageItems(e.DataTransfer.TryGetFiles(), stepOnly: true);
+        if (stepFiles.Count == 0)
+        {
+            _vm.StatusMessage = "仅支持拖入 .step / .stp 数模文件";
+            return;
+        }
+
+        OpenStepFile(stepFiles[0]);
+
+        if (stepFiles.Count > 1 && Application.Current is App app)
+        {
+            for (int i = 1; i < stepFiles.Count; i++)
+            {
+                app.OpenFileInNewWindow(stepFiles[i]);
+            }
+        }
+
+        e.Handled = true;
     }
 
     private void RedrawOverlayLabels()
@@ -131,27 +202,7 @@ public partial class MainWindow : Window
         var path = files[0].TryGetLocalPath();
         if (string.IsNullOrEmpty(path)) return;
 
-        try
-        {
-            _vm.LoadStepFile(path);
-        }
-        catch (Exception ex)
-        {
-            _vm.StatusMessage = $"加载失败: {ex.Message}";
-        }
-    }
-
-    private void OnLoadSampleClick(object? sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var sample = _vm.EnsureBuiltInSampleStep();
-            _vm.LoadStepFile(sample);
-        }
-        catch (Exception ex)
-        {
-            _vm.StatusMessage = $"加载示例失败: {ex.Message}";
-        }
+        OpenStepFile(path);
     }
 
     private void SetSelectionFilter(SelectionFilter filter)

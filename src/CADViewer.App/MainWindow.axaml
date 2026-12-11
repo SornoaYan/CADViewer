@@ -5,6 +5,8 @@
         x:Class="CADViewer.App.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="{Binding WindowTitle}"
+        Icon="/Assets/app.ico"
+        DragDrop.AllowDrop="True"
         Width="1360" Height="860"
         MinWidth="960" MinHeight="620"
         Background="#13161C"
@@ -18,7 +20,6 @@
         <!-- File -->
         <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,14,0">
           <Button Classes="tool-btn" Click="OnOpenStepClick" Content="📂 打开 STEP" />
-          <Button Classes="tool-btn" Click="OnLoadSampleClick" Content="🧊 内置示例" />
         </StackPanel>
 
         <!-- Selection Filter -->
@@ -90,6 +91,61 @@
 
         <!-- Transparent Overlay for 3D Measurement Callouts & Legends -->
         <Canvas x:Name="OverlayCanvas" IsHitTestVisible="False" />
+
+        <!-- Empty State Prompt (shown when no model is loaded) -->
+        <Border IsVisible="{Binding !HasLoadedModel}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="#CC161B24"
+                BorderBrush="#2E3748"
+                BorderThickness="1"
+                CornerRadius="14"
+                Padding="36,28">
+          <StackPanel Spacing="12" HorizontalAlignment="Center" MaxWidth="360">
+            <Image Source="avares://CADViewer.App/Assets/app-icon-1024.png"
+                   Width="72" Height="72"
+                   HorizontalAlignment="Center" />
+            <TextBlock Text="拖入 STEP / STP 文件即可查看"
+                       FontSize="16"
+                       FontWeight="SemiBold"
+                       Foreground="#F1F5F9"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="支持 .step / .stp 格式；可从系统双击直接打开，或拖放一个或多个数模到窗口。"
+                       FontSize="12"
+                       Foreground="#94A3B8"
+                       TextWrapping="Wrap"
+                       TextAlignment="Center" />
+            <Button Classes="tool-btn"
+                    Click="OnOpenStepClick"
+                    Content="📂 选择 STEP 文件"
+                    HorizontalAlignment="Center"
+                    Margin="0,4,0,0"
+                    Padding="18,7" />
+          </StackPanel>
+        </Border>
+
+        <!-- Drag & Drop Hover Overlay -->
+        <Border x:Name="DragDropOverlay"
+                IsVisible="False"
+                IsHitTestVisible="False"
+                Margin="16"
+                Background="#CC0F1E30"
+                BorderBrush="#38BDF8"
+                BorderThickness="2"
+                CornerRadius="12">
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+            <TextBlock Text="松开鼠标以加载 STEP 数模"
+                       FontSize="18"
+                       FontWeight="SemiBold"
+                       Foreground="#E0F2FE"
+                       HorizontalAlignment="Center" />
+            <TextBlock x:Name="DragDropHintText"
+                       Text="支持同时拖入多个 .step / .stp 文件（自动新开窗口）"
+                       FontSize="12"
+                       Foreground="#7DD3FC"
+                       HorizontalAlignment="Center" />
+          </StackPanel>
+        </Border>
 
         <!-- Active Measurement Mode Banner -->
         <Border IsVisible="{Binding HasMeasureBanner}"
