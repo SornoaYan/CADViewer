@@ -4,13 +4,24 @@ namespace CADViewer.App;
 
 internal static class StartupFileResolver
 {
-    public static bool IsStepExtension(string? path)
+    public static readonly string[] SupportedExtensions =
+    [
+        ".step", ".stp",
+        ".igs", ".iges",
+        ".brep", ".brp",
+        ".stl",
+        ".obj",
+        ".gltf", ".glb"
+    ];
+
+    public static bool IsSupportedModelExtension(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return false;
         var ext = Path.GetExtension(path);
-        return ext.Equals(".step", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".stp", StringComparison.OrdinalIgnoreCase);
+        return SupportedExtensions.Any(e => ext.Equals(e, StringComparison.OrdinalIgnoreCase));
     }
+
+    public static bool IsStepExtension(string? path) => IsSupportedModelExtension(path);
 
     public static string? NormalizeCandidatePath(string? raw)
     {
@@ -50,8 +61,8 @@ internal static class StartupFileResolver
             var path = NormalizeCandidatePath(arg);
             if (path is null) continue;
 
-            // Accept existing files or explicit STEP paths (so missing STEP paths still surface an error)
-            if (File.Exists(path) || IsStepExtension(path))
+            // Accept existing files or explicit supported model paths (so missing paths still surface an error)
+            if (File.Exists(path) || IsSupportedModelExtension(path))
             {
                 if (seen.Add(path))
                 {
@@ -63,7 +74,7 @@ internal static class StartupFileResolver
         return results;
     }
 
-    public static IReadOnlyList<string> ExtractFromStorageItems(IEnumerable<IStorageItem>? items, bool stepOnly = false)
+    public static IReadOnlyList<string> ExtractFromStorageItems(IEnumerable<IStorageItem>? items, bool supportedOnly = false)
     {
         if (items is null) return [];
 
@@ -77,7 +88,7 @@ internal static class StartupFileResolver
             var path = NormalizeCandidatePath(localPath ?? item.Path?.ToString());
             if (path is null) continue;
 
-            if (stepOnly && !IsStepExtension(path)) continue;
+            if (supportedOnly && !IsSupportedModelExtension(path)) continue;
 
             if (seen.Add(path))
             {

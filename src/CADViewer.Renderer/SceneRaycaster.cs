@@ -120,9 +120,20 @@ public sealed class SceneRaycaster
         float minT,
         out Vector3 hitPoint,
         out float hitT)
+        => RaycastMeshWithFace(origin, dir, hiddenFaceIds, minT, out hitPoint, out hitT, out _);
+
+    public bool RaycastMeshWithFace(
+        Vector3 origin,
+        Vector3 dir,
+        HashSet<int>? hiddenFaceIds,
+        float minT,
+        out Vector3 hitPoint,
+        out float hitT,
+        out int hitFaceId)
     {
         hitPoint = default;
         hitT = float.PositiveInfinity;
+        hitFaceId = 0;
 
         if (_faces.Length == 0)
             return false;
@@ -131,6 +142,7 @@ public sealed class SceneRaycaster
             return false;
 
         float bestT = float.PositiveInfinity;
+        int bestFaceId = 0;
         var invDir = SafeInverse(dir);
 
         for (int g = 0; g < _groups.Length; g++)
@@ -166,6 +178,7 @@ public sealed class SceneRaycaster
                     if (IntersectTriangleTwoSided(origin, dir, v0, v1, v2, minT, bestT, out float t))
                     {
                         bestT = t;
+                        bestFaceId = face.FaceId;
                     }
                 }
             }
@@ -174,6 +187,7 @@ public sealed class SceneRaycaster
         if (float.IsFinite(bestT))
         {
             hitT = bestT;
+            hitFaceId = bestFaceId;
             hitPoint = origin + dir * bestT;
             return true;
         }

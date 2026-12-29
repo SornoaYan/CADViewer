@@ -7,7 +7,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INSTALL=0
 REBUILD_NATIVE=0
-VERSION="0.4.0"
+VERSION="0.5.0"
 ZIP_PATH=""
 
 while [[ $# -gt 0 ]]; do
@@ -186,6 +186,69 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
         <string>STP</string>
       </array>
     </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>IGES CAD Model</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>AppIcon</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>com.iges.model</string>
+      </array>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>igs</string>
+        <string>iges</string>
+        <string>IGS</string>
+        <string>IGES</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>OCCT B-Rep Model</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>AppIcon</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>org.opencascade.brep</string>
+      </array>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>brep</string>
+        <string>brp</string>
+        <string>BREP</string>
+        <string>BRP</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>3D Mesh Model (STL / OBJ / glTF)</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>AppIcon</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>stl</string>
+        <string>STL</string>
+        <string>obj</string>
+        <string>OBJ</string>
+        <string>gltf</string>
+        <string>glb</string>
+        <string>GLTF</string>
+        <string>GLB</string>
+      </array>
+    </dict>
   </array>
   <key>UTImportedTypeDeclarations</key>
   <array>
@@ -211,6 +274,50 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
         <array>
           <string>model/step</string>
           <string>application/step</string>
+        </array>
+      </dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>com.iges.model</string>
+      <key>UTTypeDescription</key>
+      <string>IGES 3D CAD Model</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.data</string>
+        <string>public.content</string>
+        <string>public.3d-content</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>igs</string>
+          <string>iges</string>
+        </array>
+        <key>public.mime-type</key>
+        <array>
+          <string>model/iges</string>
+        </array>
+      </dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>org.opencascade.brep</string>
+      <key>UTTypeDescription</key>
+      <string>OpenCASCADE B-Rep Model</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.data</string>
+        <string>public.content</string>
+        <string>public.3d-content</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>brep</string>
+          <string>brp</string>
         </array>
       </dict>
     </dict>

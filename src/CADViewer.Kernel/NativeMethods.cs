@@ -67,8 +67,14 @@ internal static partial class NativeMethods
     [LibraryImport(LibName, EntryPoint = "ck_get_last_error")]
     internal static partial nint GetLastErrorPtr(nint session);
 
+    [LibraryImport(LibName, EntryPoint = "ck_session_new_empty")]
+    internal static partial KernelStatus SessionNewEmpty(nint session);
+
     [LibraryImport(LibName, EntryPoint = "ck_load_step", StringMarshalling = StringMarshalling.Utf8)]
     internal static partial KernelStatus LoadStep(nint session, string utf8Path);
+
+    [LibraryImport(LibName, EntryPoint = "ck_load_model", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial KernelStatus LoadModel(nint session, string utf8Path);
 
     [LibraryImport(LibName, EntryPoint = "ck_get_model_stats")]
     internal static partial KernelStatus GetModelStats(nint session, out ModelStats stats);
@@ -87,6 +93,36 @@ internal static partial class NativeMethods
 
     [LibraryImport(LibName, EntryPoint = "ck_get_vertex_points")]
     internal static partial KernelStatus GetVertexPoints(nint session, out RawVertexPoints points);
+
+    [LibraryImport(LibName, EntryPoint = "ck_get_snap_points")]
+    internal static partial KernelStatus GetSnapPoints(nint session, out RawSnapPoints snaps);
+
+    [LibraryImport(LibName, EntryPoint = "ck_add_primitive")]
+    internal static partial KernelStatus AddPrimitive(nint session, in RawPrimitiveDesc desc, out int outNodeId);
+
+    [LibraryImport(LibName, EntryPoint = "ck_update_primitive")]
+    internal static partial KernelStatus UpdatePrimitive(nint session, int nodeId, in RawPrimitiveDesc desc);
+
+    [LibraryImport(LibName, EntryPoint = "ck_set_node_transform")]
+    internal static partial KernelStatus SetNodeTransform(nint session, int nodeId, in NodeTransform transform);
+
+    [LibraryImport(LibName, EntryPoint = "ck_get_node_info")]
+    internal static partial KernelStatus GetNodeInfo(nint session, int nodeId, out NodeInfo info);
+
+    [LibraryImport(LibName, EntryPoint = "ck_delete_node")]
+    internal static partial KernelStatus DeleteNode(nint session, int nodeId);
+
+    [LibraryImport(LibName, EntryPoint = "ck_duplicate_node")]
+    internal static partial KernelStatus DuplicateNode(nint session, int nodeId, out int outNewNodeId);
+
+    [LibraryImport(LibName, EntryPoint = "ck_set_node_meta", StringMarshalling = StringMarshalling.Utf8)]
+    internal static unsafe partial KernelStatus SetNodeMeta(nint session, int nodeId, string? nameUtf8, int visible, float* colorRgbaOpt);
+
+    [LibraryImport(LibName, EntryPoint = "ck_boolean_op")]
+    internal static partial KernelStatus BooleanOp(nint session, int targetNodeId, int toolNodeId, BooleanOpKind op, int keepTools, out int outNodeId);
+
+    [LibraryImport(LibName, EntryPoint = "ck_export_model", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial KernelStatus ExportModel(nint session, string utf8Path, in ExportOptions opts);
 
     [LibraryImport(LibName, EntryPoint = "ck_inspect_face")]
     internal static partial KernelStatus InspectFace(nint session, int faceId, out FaceInfo info);
@@ -108,4 +144,7 @@ internal static partial class NativeMethods
 
     [LibraryImport(LibName, EntryPoint = "ck_generate_sample_step", StringMarshalling = StringMarshalling.Utf8)]
     internal static partial KernelStatus GenerateSampleStep(string utf8OutputPath);
+
+    [LibraryImport(LibName, EntryPoint = "ck_generate_sample_file", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial KernelStatus GenerateSampleFile(string utf8OutputPath);
 }

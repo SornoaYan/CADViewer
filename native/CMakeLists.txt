@@ -41,6 +41,7 @@ set(CK_OCCT_LIBS
     TKPrim
     TKBO
     TKFillet
+    TKShHealing
     TKMesh
     TKXSBase
     TKLCAF
@@ -56,6 +57,13 @@ elseif(TARGET TKXDESTEP)
 else()
     list(APPEND CK_OCCT_LIBS TKDESTEP)
 endif()
+
+# Multi-format Data Exchange modules (IGES, STL, OBJ, glTF + RWMesh)
+foreach(_de_lib TKDEIGES TKDESTL TKDEOBJ TKDEGLTF TKRWMesh)
+    if(TARGET ${_de_lib})
+        list(APPEND CK_OCCT_LIBS ${_de_lib})
+    endif()
+endforeach()
 
 target_link_libraries(cadkernel PRIVATE ${CK_OCCT_LIBS})
 

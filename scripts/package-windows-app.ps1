@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$OcctBinDir,
-    [string]$Version = "v0.4.0",
+    [string]$Version = "v0.5.0",
     [string]$ZipPath = "",
     [switch]$StageNativeOnly
 )

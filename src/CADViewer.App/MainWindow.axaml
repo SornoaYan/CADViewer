@@ -7,49 +7,73 @@
         Title="{Binding WindowTitle}"
         Icon="/Assets/app.ico"
         DragDrop.AllowDrop="True"
-        Width="1360" Height="860"
-        MinWidth="960" MinHeight="620"
+        Width="1420" Height="900"
+        MinWidth="1020" MinHeight="640"
         Background="#13161C"
         Foreground="#E2E8F0">
 
   <Grid RowDefinitions="Auto,*,Auto">
 
     <!-- Top Toolbar -->
-    <Border Grid.Row="0" Background="#1A1E26" BorderBrush="#2A303C" BorderThickness="0,0,0,1" Padding="12,8">
+    <Border Grid.Row="0" Background="#1A1E26" BorderBrush="#2A303C" BorderThickness="0,0,0,1" Padding="10,7">
       <WrapPanel Orientation="Horizontal" ItemHeight="32">
-        <!-- File -->
-        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,14,0">
-          <Button Classes="tool-btn" Click="OnOpenStepClick" Content="📂 打开 STEP" />
+        <!-- File & Export -->
+        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,12,0">
+          <Button Classes="tool-btn" Click="OnOpenStepClick" Content="📂 打开" />
+          <Button Classes="tool-btn" Click="OnNewEmptyClick" Content="📄 新建空白" />
+          <Button Classes="tool-btn commit" IsEnabled="{Binding HasLoadedModel}" Click="OnExportModelClick" Content="💾 导出数模" />
+        </StackPanel>
+
+        <!-- Modeling Primitives -->
+        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,12,0">
+          <TextBlock Text="建模:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,2,0"/>
+          <Button Classes="tool-btn" Click="OnAddBoxClick" Content="+ 长方体" />
+          <Button Classes="tool-btn" Click="OnAddCylinderClick" Content="+ 圆柱" />
+          <Button Classes="tool-btn" Click="OnAddConeClick" Content="+ 圆锥" />
+          <Button Classes="tool-btn" Click="OnAddSphereClick" Content="+ 球体" />
+          <Button Classes="tool-btn" Click="OnAddTorusClick" Content="+ 圆环" />
+        </StackPanel>
+
+        <!-- Transform Gizmo, Booleans & Undo/Redo -->
+        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,12,0">
+          <TextBlock Text="编辑:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,2,0"/>
+          <Button Classes="tool-btn" Classes.active="{Binding IsScaleGizmoMode}" Click="OnGizmoScaleClick" Content="⤢ 缩放" />
+          <Button Classes="tool-btn" Classes.active="{Binding IsTranslateGizmoMode}" Click="OnGizmoTranslateClick" Content="✥ 平移" />
+          <Button Classes="tool-btn" IsEnabled="{Binding HasSelectedNode}" Click="OnBooleanFuseClick" Content="⊕ 合并" />
+          <Button Classes="tool-btn" IsEnabled="{Binding HasSelectedNode}" Click="OnBooleanCutClick" Content="⊖ 切除" />
+          <Button Classes="tool-btn" IsEnabled="{Binding CanUndo}" Click="OnUndoClick" Content="↶" ToolTip.Tip="撤销 (Cmd/Ctrl+Z)" />
+          <Button Classes="tool-btn" IsEnabled="{Binding CanRedo}" Click="OnRedoClick" Content="↷" ToolTip.Tip="重做 (Cmd/Ctrl+Shift+Z)" />
         </StackPanel>
 
         <!-- Selection Filter -->
-        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,14,0">
-          <TextBlock Text="选取:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,4,0"/>
+        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,12,0">
+          <TextBlock Text="选取:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,2,0"/>
           <Button Classes="tool-btn" Classes.active="{Binding IsFreeFilter}" Click="OnFilterFreeClick" Content="自由" />
           <Button Classes="tool-btn" Classes.active="{Binding IsVertexFilter}" Click="OnFilterVertexClick" Content="点" />
           <Button Classes="tool-btn" Classes.active="{Binding IsEdgeFilter}" Click="OnFilterEdgeClick" Content="边" />
           <Button Classes="tool-btn" Classes.active="{Binding IsFaceFilter}" Click="OnFilterFaceClick" Content="面" />
+          <Button Classes="tool-btn" Classes.active="{Binding IsSolidFilter}" Click="OnFilterSolidClick" Content="实体" />
         </StackPanel>
 
         <!-- Shading Mode -->
-        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,14,0">
-          <TextBlock Text="显示:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,4,0"/>
+        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,12,0">
+          <TextBlock Text="显示:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,2,0"/>
           <Button Classes="tool-btn" Classes.active="{Binding IsShadedMode}" Click="OnShadedClick" Content="着色" />
           <Button Classes="tool-btn" Classes.active="{Binding IsWireframeMode}" Click="OnWireframeClick" Content="线框" />
-          <Button Classes="tool-btn" Classes.active="{Binding IsColorByFaceTypeMode}" Click="OnColorByFaceClick" Content="按面类型着色" />
+          <Button Classes="tool-btn" Classes.active="{Binding IsColorByFaceTypeMode}" Click="OnColorByFaceClick" Content="按面类型" />
         </StackPanel>
 
         <!-- Measure Tools -->
-        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,14,0">
-          <TextBlock Text="测量:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,4,0"/>
+        <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,12,0">
+          <TextBlock Text="测量:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,2,0"/>
           <Button Classes="tool-btn" Click="OnMeasureDistClick" Content="📏 最短距" />
           <Button Classes="tool-btn" Click="OnMeasureAngleClick" Content="📐 夹角" />
-          <Button Classes="tool-btn" Click="OnMeasureMassClick" Content="⚖️ 体积/面积" />
+          <Button Classes="tool-btn" Click="OnMeasureMassClick" Content="⚖️ 体积" />
         </StackPanel>
 
         <!-- Standard Views -->
         <StackPanel Orientation="Horizontal" Spacing="4">
-          <TextBlock Text="视角:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,4,0"/>
+          <TextBlock Text="视角:" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" Margin="0,0,2,0"/>
           <Button Classes="tool-btn" Click="OnViewIsoClick" Content="等轴测" />
           <Button Classes="tool-btn" Click="OnViewTopClick" Content="顶" />
           <Button Classes="tool-btn" Click="OnViewFrontClick" Content="前" />
@@ -60,39 +84,52 @@
     </Border>
 
     <!-- Main 3-Column Workspace -->
-    <Grid Grid.Row="1" ColumnDefinitions="250,*,310">
+    <Grid Grid.Row="1" ColumnDefinitions="245,*,326">
 
-      <!-- Left Panel: Assembly Tree -->
+      <!-- Left Panel: Assembly Tree (SceneNode) -->
       <Border Grid.Column="0" Classes="panel-card" BorderThickness="0,0,1,0">
-        <Grid RowDefinitions="Auto,*">
+        <Grid RowDefinitions="Auto,*,Auto">
           <Border Grid.Row="0" Padding="12,10" BorderBrush="#262C37" BorderThickness="0,0,0,1">
-            <TextBlock Text="装配树 (XCAF)" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="装配树 (SceneNode)" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
           </Border>
           <TreeView Grid.Row="1"
+                    x:Name="AssemblyTreeView"
                     ItemsSource="{Binding AssemblyNodes}"
                     SelectionChanged="OnAssemblySelectionChanged"
                     Padding="6">
             <TreeView.ItemTemplate>
               <TreeDataTemplate x:DataType="vm:AssemblyNodeViewModel" ItemsSource="{Binding Children}">
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                  <CheckBox IsChecked="{Binding IsVisible}" Padding="0" MinWidth="18" MinHeight="18" VerticalAlignment="Center"/>
-                  <Border Width="10" Height="10" CornerRadius="2" Background="{Binding ColorBrush}" VerticalAlignment="Center"/>
-                  <TextBlock Text="{Binding Name}" FontSize="12" VerticalAlignment="Center" Foreground="#E2E8F0"/>
-                </StackPanel>
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" VerticalAlignment="Center">
+                  <CheckBox Grid.Column="0" IsChecked="{Binding IsVisible}" Padding="0" MinWidth="18" MinHeight="18" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                  <Border Grid.Column="1" Width="10" Height="10" CornerRadius="2" Background="{Binding ColorBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                  <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="12" VerticalAlignment="Center" Foreground="#E2E8F0" TextTrimming="CharacterEllipsis"/>
+                  <Border Grid.Column="3" Background="#252B37" CornerRadius="4" Padding="4,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding KindBadge}" FontSize="10" Foreground="#94A3B8" />
+                  </Border>
+                </Grid>
               </TreeDataTemplate>
             </TreeView.ItemTemplate>
           </TreeView>
+          <Border Grid.Row="2" Padding="8" BorderBrush="#262C37" BorderThickness="0,1,0,0" Background="#161920">
+            <StackPanel Spacing="6">
+              <Grid ColumnDefinitions="*,6,*">
+                <Button Grid.Column="0" Classes="tool-btn" IsEnabled="{Binding HasSelectedNode}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnDuplicateNodeClick" Content="复制节点" />
+                <Button Grid.Column="2" Classes="tool-btn danger" IsEnabled="{Binding HasSelectedNode}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnDeleteNodeClick" Content="删除节点" />
+              </Grid>
+              <CheckBox IsChecked="{Binding ExportVisibleOnly}" Content="仅导出可见零件" FontSize="11.5" Foreground="#94A3B8" />
+            </StackPanel>
+          </Border>
         </Grid>
       </Border>
 
-      <!-- Center Panel: 3D OpenGL Viewport + Transparent Overlay -->
+      <!-- Center Panel: 3D OpenGL Viewport + Transparent Vector Overlay -->
       <Grid Grid.Column="1" Background="#1B1F26">
         <renderer:CadViewportControl x:Name="Viewport" />
 
-        <!-- Transparent Overlay for 3D Measurement Callouts & Legends -->
+        <!-- Transparent Overlay for OSNAP Glyphs, Smart Alignment Guides, HUD & Measurements -->
         <Canvas x:Name="OverlayCanvas" IsHitTestVisible="False" />
 
-        <!-- Empty State Prompt (shown when no model is loaded) -->
+        <!-- Empty State Prompt -->
         <Border IsVisible="{Binding !HasLoadedModel}"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
@@ -101,26 +138,25 @@
                 BorderThickness="1"
                 CornerRadius="14"
                 Padding="36,28">
-          <StackPanel Spacing="12" HorizontalAlignment="Center" MaxWidth="360">
+          <StackPanel Spacing="12" HorizontalAlignment="Center" MaxWidth="390">
             <Image Source="avares://CADViewer.App/Assets/app-icon-1024.png"
                    Width="72" Height="72"
                    HorizontalAlignment="Center" />
-            <TextBlock Text="拖入 STEP / STP 文件即可查看"
+            <TextBlock Text="拖入 3D 数模，或从空白场景开始建模"
                        FontSize="16"
                        FontWeight="SemiBold"
                        Foreground="#F1F5F9"
                        HorizontalAlignment="Center" />
-            <TextBlock Text="支持 .step / .stp 格式；可从系统双击直接打开，或拖放一个或多个数模到窗口。"
+            <TextBlock Text="支持 STEP / IGES / B-Rep / STL / OBJ / glTF 读取与导出；支持 B-Rep 对象捕捉（OSNAP）、参数化基元创建、3D Gizmo 缩放平移与布尔运算。"
                        FontSize="12"
                        Foreground="#94A3B8"
                        TextWrapping="Wrap"
                        TextAlignment="Center" />
-            <Button Classes="tool-btn"
-                    Click="OnOpenStepClick"
-                    Content="📂 选择 STEP 文件"
-                    HorizontalAlignment="Center"
-                    Margin="0,4,0,0"
-                    Padding="18,7" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,4,0,0">
+              <Button Classes="tool-btn active" Click="OnOpenStepClick" Content="📂 打开 3D 数模" Padding="14,7" />
+              <Button Classes="tool-btn" Click="OnNewEmptyClick" Content="📄 新建空白场景" Padding="14,7" />
+              <Button Classes="tool-btn commit" Click="OnAddBoxClick" Content="+ 添加长方体" Padding="14,7" />
+            </StackPanel>
           </StackPanel>
         </Border>
 
@@ -134,16 +170,34 @@
                 BorderThickness="2"
                 CornerRadius="12">
           <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-            <TextBlock Text="松开鼠标以加载 STEP 数模"
+            <TextBlock Text="松开鼠标以加载 3D 数模"
                        FontSize="18"
                        FontWeight="SemiBold"
                        Foreground="#E0F2FE"
                        HorizontalAlignment="Center" />
             <TextBlock x:Name="DragDropHintText"
-                       Text="支持同时拖入多个 .step / .stp 文件（自动新开窗口）"
+                       Text="支持同时拖入多个 STEP / IGES / B-Rep / STL / OBJ / glTF 文件（自动新开窗口）"
                        FontSize="12"
                        Foreground="#7DD3FC"
                        HorizontalAlignment="Center" />
+          </StackPanel>
+        </Border>
+
+        <!-- Active Ghost Placement Banner -->
+        <Border IsVisible="{Binding HasGhostPreview}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Margin="10,12,10,0"
+                Background="#E615283B"
+                BorderBrush="#38BDF8"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="10,6">
+          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <TextBlock Text="{Binding GhostBannerText}" FontSize="12" Foreground="#E0F2FE" VerticalAlignment="Center" />
+            <Button Classes="tool-btn" IsVisible="{Binding ShowGhostRepickButton}" Click="OnGhostRepickClick" Content="📍 重选落点" Padding="7,3" FontSize="11" />
+            <Button Classes="tool-btn commit" Click="OnGhostCommitClick" Content="✓ 确认 (Enter)" Padding="8,3" FontSize="11" />
+            <Button Classes="tool-btn danger" Click="OnGhostCancelClick" Content="✕ 取消" Padding="7,3" FontSize="11" />
           </StackPanel>
         </Border>
 
@@ -180,42 +234,241 @@
             <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="10" Height="10" CornerRadius="2" Background="#F2BD38"/><TextBlock Text="球面 Sphere" FontSize="11" Foreground="#CBD5E1"/></StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="10" Height="10" CornerRadius="2" Background="#BD70F0"/><TextBlock Text="环面 Torus" FontSize="11" Foreground="#CBD5E1"/></StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="10" Height="10" CornerRadius="2" Background="#F07047"/><TextBlock Text="自由曲面 B-Spline" FontSize="11" Foreground="#CBD5E1"/></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="10" Height="10" CornerRadius="2" Background="#8FB3D6"/><TextBlock Text="三角网格 Mesh" FontSize="11" Foreground="#CBD5E1"/></StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Bottom Floating CAD OSNAP Bar -->
+        <Border IsVisible="{Binding HasLoadedModel}"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Bottom"
+                Margin="12,0,12,12"
+                Background="#DD161A22"
+                BorderBrush="#2E3645"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="6,5">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Button Classes="osnap-btn" Classes.active="{Binding OsnapEnabled}" Click="OnToggleOsnapMasterClick" Content="🧲 OSNAP" ToolTip.Tip="总开关（拖拽或悬停时按住 Alt 可临时屏蔽）" />
+            <Button Classes="osnap-btn" Classes.active="{Binding SnapVertex}" Click="OnToggleSnapVertexClick" Content="■ 顶点" />
+            <Button Classes="osnap-btn" Classes.active="{Binding SnapEdgeMidpoint}" Click="OnToggleSnapMidpointClick" Content="▲ 边中点" />
+            <Button Classes="osnap-btn" Classes.active="{Binding SnapCircleCenter}" Click="OnToggleSnapCenterClick" Content="◎ 圆心" />
+            <Button Classes="osnap-btn" Classes.active="{Binding SnapFaceCenter}" Click="OnToggleSnapFaceCenterClick" Content="◆ 面中心" />
+            <Button Classes="osnap-btn" Classes.active="{Binding StepSnapEnabled}" Click="OnToggleStepSnapClick" Content="⊞ 5mm步进" />
           </StackPanel>
         </Border>
       </Grid>
 
-      <!-- Right Panel: B-Rep Inspector + Measurements -->
+      <!-- Right Panel: Contextual Top (B-Rep Inspector / Ghost Creator / Node Transform Editor) + Bottom Measurements -->
       <Border Grid.Column="2" Classes="panel-card" BorderThickness="1,0,0,0">
-        <Grid RowDefinitions="Auto,*,Auto,*,Auto">
-          <!-- Inspector Header -->
-          <Border Grid.Row="0" Padding="12,10" BorderBrush="#262C37" BorderThickness="0,0,0,1">
-            <StackPanel Spacing="2">
-              <TextBlock Text="边面检视 (B-Rep Inspector)" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
-              <TextBlock Text="{Binding SelectionSummary}" FontSize="11" Foreground="#38BDF8" TextWrapping="Wrap" />
-            </StackPanel>
-          </Border>
+        <Grid RowDefinitions="*,Auto,190,Auto">
 
-          <!-- Inspector Property List -->
-          <ScrollViewer Grid.Row="1" Padding="10,8">
-            <ItemsControl ItemsSource="{Binding InspectorRows}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:PropertyRow">
-                  <Grid ColumnDefinitions="100,*" Margin="0,0,0,7">
-                    <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" Foreground="#94A3B8" />
-                    <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" Foreground="#F1F5F9" TextWrapping="Wrap" />
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </ScrollViewer>
+          <!-- CONTEXT 1: B-Rep Inspector -->
+          <Grid Grid.Row="0" RowDefinitions="Auto,*" IsVisible="{Binding ShowBRepInspector}">
+            <Border Grid.Row="0" Padding="12,10" BorderBrush="#262C37" BorderThickness="0,0,0,1">
+              <StackPanel Spacing="2">
+                <TextBlock Text="边面检视 (B-Rep Inspector)" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+                <TextBlock Text="{Binding SelectionSummary}" FontSize="11" Foreground="#38BDF8" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <ScrollViewer Grid.Row="1" Padding="10,8">
+              <ItemsControl ItemsSource="{Binding InspectorRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PropertyRow">
+                    <Grid ColumnDefinitions="96,*" Margin="0,0,0,7">
+                      <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" Foreground="#94A3B8" />
+                      <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" Foreground="#F1F5F9" TextWrapping="Wrap" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Grid>
+
+          <!-- CONTEXT 2: Ghost Primitive Precision Placement Editor -->
+          <Grid Grid.Row="0" RowDefinitions="Auto,*" IsVisible="{Binding HasGhostPreview}">
+            <Border Grid.Row="0" Padding="12,10" BorderBrush="#262C37" BorderThickness="0,0,0,1" Background="#162130">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="新建基元 · 精确落位与参数" FontWeight="SemiBold" FontSize="13" Foreground="#E0F2FE" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="tool-btn" Click="OnGhostRepickClick" Content="📍 视口选点" Padding="6,3" FontSize="11" />
+              </Grid>
+            </Border>
+            <ScrollViewer Grid.Row="1" Padding="10,8">
+              <StackPanel Spacing="9">
+                <!-- Snapped Reference & Relative Offset -->
+                <Border Background="#1D212B" BorderBrush="#2B3240" BorderThickness="1" CornerRadius="7" Padding="9,8">
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="捕捉基准点 (OSNAP)" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" />
+                    <Border Background="#121722" BorderBrush="#263449" BorderThickness="1" CornerRadius="5" Padding="7,5">
+                      <TextBlock Text="{Binding GhostRefLabel}" FontSize="11.5" Foreground="#38BDF8" TextWrapping="Wrap" />
+                    </Border>
+                    <TextBlock Text="相对基准偏移 ΔX / ΔY / ΔZ (mm)" FontSize="11" Foreground="#94A3B8" Margin="0,2,0,0" />
+                    <Grid ColumnDefinitions="*,5,*,5,*">
+                      <TextBox Grid.Column="0" Classes="num-input" Text="{Binding GhostOffsetXText}" LostFocus="OnGhostOffsetChanged" KeyDown="OnGhostOffsetKeyDown" />
+                      <TextBox Grid.Column="2" Classes="num-input" Text="{Binding GhostOffsetYText}" LostFocus="OnGhostOffsetChanged" KeyDown="OnGhostOffsetKeyDown" />
+                      <TextBox Grid.Column="4" Classes="num-input" Text="{Binding GhostOffsetZText}" LostFocus="OnGhostOffsetChanged" KeyDown="OnGhostOffsetKeyDown" />
+                    </Grid>
+                    <TextBlock Text="绝对坐标 Origin X / Y / Z (mm)" FontSize="11" Foreground="#94A3B8" />
+                    <Grid ColumnDefinitions="*,5,*,5,*">
+                      <TextBox Grid.Column="0" Classes="num-input" Text="{Binding GhostOriginXText}" LostFocus="OnGhostOriginChanged" KeyDown="OnGhostOriginKeyDown" />
+                      <TextBox Grid.Column="2" Classes="num-input" Text="{Binding GhostOriginYText}" LostFocus="OnGhostOriginChanged" KeyDown="OnGhostOriginKeyDown" />
+                      <TextBox Grid.Column="4" Classes="num-input" Text="{Binding GhostOriginZText}" LostFocus="OnGhostOriginChanged" KeyDown="OnGhostOriginKeyDown" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" Margin="0,2,0,0">
+                      <TextBlock Grid.Column="0" Text="局部 Z 轴:" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,6,0" />
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                        <Button Classes="tool-btn" Click="OnGhostAxisZClick" Content="+Z" Padding="6,2" FontSize="11" />
+                        <Button Classes="tool-btn" Click="OnGhostAxisXClick" Content="+X" Padding="6,2" FontSize="11" />
+                        <Button Classes="tool-btn" Click="OnGhostAxisYClick" Content="+Y" Padding="6,2" FontSize="11" />
+                        <TextBlock Text="{Binding GhostAxisSummary}" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" Margin="4,0,0,0" />
+                      </StackPanel>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <!-- Parametric Dimensions -->
+                <Border Background="#1D212B" BorderBrush="#2B3240" BorderThickness="1" CornerRadius="7" Padding="9,8">
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="几何参数 (L1 参数化)" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" />
+                    <Grid ColumnDefinitions="92,*">
+                      <TextBlock Grid.Column="0" Text="{Binding GhostDim0Label}" FontSize="11.5" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                      <TextBox Grid.Column="1" Classes="num-input" Text="{Binding GhostDim0Text}" LostFocus="OnGhostDimChanged" KeyDown="OnGhostDimKeyDown" />
+                    </Grid>
+                    <Grid ColumnDefinitions="92,*" IsVisible="{Binding ShowGhostDim1}">
+                      <TextBlock Grid.Column="0" Text="{Binding GhostDim1Label}" FontSize="11.5" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                      <TextBox Grid.Column="1" Classes="num-input" Text="{Binding GhostDim1Text}" LostFocus="OnGhostDimChanged" KeyDown="OnGhostDimKeyDown" />
+                    </Grid>
+                    <Grid ColumnDefinitions="92,*" IsVisible="{Binding ShowGhostDim2}">
+                      <TextBlock Grid.Column="0" Text="{Binding GhostDim2Label}" FontSize="11.5" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                      <TextBox Grid.Column="1" Classes="num-input" Text="{Binding GhostDim2Text}" LostFocus="OnGhostDimChanged" KeyDown="OnGhostDimKeyDown" />
+                    </Grid>
+                    <Grid ColumnDefinitions="92,*">
+                      <TextBlock Grid.Column="0" Text="对齐基准" FontSize="11.5" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                      <ComboBox Grid.Column="1" SelectedIndex="{Binding GhostAnchorIndex}" HorizontalAlignment="Stretch" FontSize="11.5">
+                        <ComboBoxItem Content="底面中心（贴面不悬空）" />
+                        <ComboBoxItem Content="几何体中心" />
+                      </ComboBox>
+                    </Grid>
+                    <Grid ColumnDefinitions="92,*">
+                      <TextBlock Grid.Column="0" Text="组合方式" FontSize="11.5" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                      <ComboBox Grid.Column="1" SelectedIndex="{Binding GhostCombineIndex}" HorizontalAlignment="Stretch" FontSize="11.5">
+                        <ComboBoxItem Content="独立零件（默认，可二次编辑）" />
+                        <ComboBoxItem Content="布尔合并 (Fuse)" />
+                        <ComboBoxItem Content="布尔切除 (Cut · 一键打孔)" />
+                      </ComboBox>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <Grid ColumnDefinitions="*,8,*">
+                  <Button Grid.Column="0" Classes="tool-btn commit" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnGhostCommitClick" Content="✓ 确认提交" />
+                  <Button Grid.Column="2" Classes="tool-btn danger" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnGhostCancelClick" Content="✕ 取消" />
+                </Grid>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+
+          <!-- CONTEXT 3: Selected Node Transform & Scale Editor -->
+          <Grid Grid.Row="0" RowDefinitions="Auto,*" IsVisible="{Binding ShowNodeEditor}">
+            <Border Grid.Row="0" Padding="12,10" BorderBrush="#262C37" BorderThickness="0,0,0,1" Background="#161D28">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="{Binding SelectedNodeName}" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <Border Grid.Column="1" Background="#1E4B6B" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="4" Padding="6,2">
+                  <TextBlock Text="{Binding SelectedNodeTag}" FontSize="10.5" Foreground="#E0F2FE" />
+                </Border>
+              </Grid>
+            </Border>
+            <ScrollViewer Grid.Row="1" Padding="10,8">
+              <StackPanel Spacing="9">
+                <!-- Scale Sliders -->
+                <Border Background="#1D212B" BorderBrush="#2B3240" BorderThickness="1" CornerRadius="7" Padding="9,8">
+                  <StackPanel Spacing="5">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Text="缩放倍率 (Scale)" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" />
+                      <CheckBox Grid.Column="1" IsChecked="{Binding LockUniformScale}" Content="锁定等比" FontSize="11" Foreground="#E2E8F0" />
+                    </Grid>
+                    <Grid ColumnDefinitions="18,*,54">
+                      <TextBlock Grid.Column="0" Text="X" Foreground="#EF4444" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" />
+                      <Slider Grid.Column="1" Minimum="0.1" Maximum="3.0" Value="{Binding ScaleX}" PointerReleased="OnScaleSliderPointerReleased" Margin="4,0" />
+                      <TextBlock Grid.Column="2" Text="{Binding ScaleX, StringFormat={}{0:F2}x}" FontSize="11.5" Foreground="#F1F5F9" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Grid ColumnDefinitions="18,*,54">
+                      <TextBlock Grid.Column="0" Text="Y" Foreground="#22C55E" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" />
+                      <Slider Grid.Column="1" Minimum="0.1" Maximum="3.0" Value="{Binding ScaleY}" PointerReleased="OnScaleSliderPointerReleased" Margin="4,0" />
+                      <TextBlock Grid.Column="2" Text="{Binding ScaleY, StringFormat={}{0:F2}x}" FontSize="11.5" Foreground="#F1F5F9" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Grid ColumnDefinitions="18,*,54">
+                      <TextBlock Grid.Column="0" Text="Z" Foreground="#3B82F6" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" />
+                      <Slider Grid.Column="1" Minimum="0.1" Maximum="3.0" Value="{Binding ScaleZ}" PointerReleased="OnScaleSliderPointerReleased" Margin="4,0" />
+                      <TextBlock Grid.Column="2" Text="{Binding ScaleZ, StringFormat={}{0:F2}x}" FontSize="11.5" Foreground="#F1F5F9" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <!-- Target Size Dual-Input (mm) -->
+                <Border Background="#1D212B" BorderBrush="#2B3240" BorderThickness="1" CornerRadius="7" Padding="9,8">
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="目标尺寸联动 (mm · 回车应用)" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" />
+                    <Grid ColumnDefinitions="*,5,*,5,*">
+                      <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="L / X" FontSize="10" Foreground="#94A3B8" />
+                        <TextBox Classes="num-input" Text="{Binding TargetSizeXText}" LostFocus="OnTargetSizeXLostFocus" KeyDown="OnTargetSizeXKeyDown" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Spacing="2">
+                        <TextBlock Text="W / Y" FontSize="10" Foreground="#94A3B8" />
+                        <TextBox Classes="num-input" Text="{Binding TargetSizeYText}" LostFocus="OnTargetSizeYLostFocus" KeyDown="OnTargetSizeYKeyDown" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="4" Spacing="2">
+                        <TextBlock Text="H / Z" FontSize="10" Foreground="#94A3B8" />
+                        <TextBox Classes="num-input" Text="{Binding TargetSizeZText}" LostFocus="OnTargetSizeZLostFocus" KeyDown="OnTargetSizeZKeyDown" />
+                      </StackPanel>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <!-- Pivot & Translation -->
+                <Border Background="#1D212B" BorderBrush="#2B3240" BorderThickness="1" CornerRadius="7" Padding="9,8">
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="枢轴与位移 (Pivot / Move)" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" />
+                    <ComboBox SelectedIndex="{Binding PivotModeIndex}" HorizontalAlignment="Stretch" FontSize="11.5">
+                      <ComboBoxItem Content="底面中心（贴地缩放不悬空）" />
+                      <ComboBoxItem Content="包围盒中心" />
+                      <ComboBoxItem Content="世界原点 (0,0,0)" />
+                    </ComboBox>
+                    <TextBlock Text="位移 ΔX / ΔY / ΔZ (mm)" FontSize="10.5" Foreground="#94A3B8" />
+                    <Grid ColumnDefinitions="*,5,*,5,*">
+                      <TextBox Grid.Column="0" Classes="num-input" Text="{Binding TranslateXText}" LostFocus="OnTranslateCommit" KeyDown="OnTranslateKeyDown" />
+                      <TextBox Grid.Column="2" Classes="num-input" Text="{Binding TranslateYText}" LostFocus="OnTranslateCommit" KeyDown="OnTranslateKeyDown" />
+                      <TextBox Grid.Column="4" Classes="num-input" Text="{Binding TranslateZText}" LostFocus="OnTranslateCommit" KeyDown="OnTranslateKeyDown" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,6,*" Margin="0,2,0,0">
+                      <Button Grid.Column="0" Classes="tool-btn commit" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnCommitTransformClick" Content="应用 B-Rep" />
+                      <Button Grid.Column="2" Classes="tool-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnResetTransformClick" Content="↺ 重置 1.0x" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <!-- NURBS Non-Uniform Scale Notice -->
+                <Border IsVisible="{Binding HasNurbsWarning}"
+                        Background="#2B1C17"
+                        BorderBrush="#F07047"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="8,6">
+                  <TextBlock Text="⚠ 非等比缩放已通过 gp_GTrsf 烘焙，圆柱/球面已转为 B-Spline (NURBS) 自由曲面（可正常导出 STEP）。"
+                             FontSize="11" Foreground="#FED7AA" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
 
           <!-- Measurements Header -->
-          <Border Grid.Row="2" Padding="12,9" BorderBrush="#262C37" BorderThickness="0,1,0,1" Background="#161920">
+          <Border Grid.Row="1" Padding="12,8" BorderBrush="#262C37" BorderThickness="0,1,0,1" Background="#161920">
             <TextBlock Text="测量记录" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
           </Border>
 
           <!-- Measurements List -->
-          <ScrollViewer Grid.Row="3" Padding="10,8">
+          <ScrollViewer Grid.Row="2" Padding="10,8">
             <ItemsControl ItemsSource="{Binding Measurements}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:MeasurementRecord">
@@ -234,7 +487,7 @@
           </ScrollViewer>
 
           <!-- Measurement Footer Buttons -->
-          <Border Grid.Row="4" Padding="10,8" BorderBrush="#262C37" BorderThickness="0,1,0,0">
+          <Border Grid.Row="3" Padding="10,8" BorderBrush="#262C37" BorderThickness="0,1,0,0">
             <Grid ColumnDefinitions="*,8,*">
               <Button Grid.Column="0" Classes="tool-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnExportCsvClick" Content="导出 CSV" />
               <Button Grid.Column="2" Classes="tool-btn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnClearMeasurementsClick" Content="清除记录" />
@@ -249,7 +502,7 @@
       <Grid ColumnDefinitions="Auto,*,Auto">
         <TextBlock Grid.Column="0" Text="{Binding StatusStats}" FontSize="11" Foreground="#94A3B8" Margin="0,0,16,0" />
         <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" FontSize="11" Foreground="#CBD5E1" TextTrimming="CharacterEllipsis" />
-        <TextBlock Grid.Column="2" Text="单位: mm  |  左键旋转 · 右键平移 · 滚轮缩放 · 单击拾取" FontSize="11" Foreground="#64748B" Margin="16,0,0,0" />
+        <TextBlock Grid.Column="2" Text="单位: mm  |  左键旋转 · 右键平移 · 滚轮缩放 · Alt 屏蔽捕捉" FontSize="11" Foreground="#64748B" Margin="16,0,0,0" />
       </Grid>
     </Border>
   </Grid>

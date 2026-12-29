@@ -9,7 +9,7 @@
       <Setter Property="BorderBrush" Value="#343B48" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="Padding" Value="9,5" />
       <Setter Property="FontSize" Value="12" />
       <Setter Property="Foreground" Value="#E2E8F0" />
     </Style>
@@ -20,6 +20,40 @@
       <Setter Property="Background" Value="#1E4B6B" />
       <Setter Property="BorderBrush" Value="#38BDF8" />
       <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+    <Style Selector="Button.tool-btn.commit">
+      <Setter Property="Background" Value="#0E4433" />
+      <Setter Property="BorderBrush" Value="#34D399" />
+      <Setter Property="Foreground" Value="#A7F3D0" />
+    </Style>
+    <Style Selector="Button.tool-btn.danger">
+      <Setter Property="Background" Value="#3B1D24" />
+      <Setter Property="BorderBrush" Value="#F87171" />
+      <Setter Property="Foreground" Value="#FECACA" />
+    </Style>
+    <Style Selector="Button.osnap-btn">
+      <Setter Property="Background" Value="#202531" />
+      <Setter Property="BorderBrush" Value="#323A4A" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="7,4" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="#94A3B8" />
+    </Style>
+    <Style Selector="Button.osnap-btn.active">
+      <Setter Property="Background" Value="#1B344B" />
+      <Setter Property="BorderBrush" Value="#38BDF8" />
+      <Setter Property="Foreground" Value="#F8FAFC" />
+    </Style>
+    <Style Selector="TextBox.num-input">
+      <Setter Property="Background" Value="#12151C" />
+      <Setter Property="BorderBrush" Value="#303848" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="Foreground" Value="#F1F5F9" />
     </Style>
     <Style Selector="Border.panel-card">
       <Setter Property="Background" Value="#181B22" />

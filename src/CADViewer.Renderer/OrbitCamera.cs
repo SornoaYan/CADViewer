@@ -295,6 +295,18 @@ public sealed class OrbitCamera
         Distance = (radius / MathF.Sin(FovYRadians * 0.5f)) * 1.15f;
     }
 
+    public void UpdateBounds(Vector3 min, Vector3 max)
+    {
+        BoundsMin = min;
+        BoundsMax = max;
+        HasBounds = true;
+        float radius = Vector3.Distance(min, max) * 0.5f;
+        if (radius >= 1e-4f)
+        {
+            SceneRadius = radius;
+        }
+    }
+
     public void SetStandardView(string viewName)
     {
         switch (viewName)
