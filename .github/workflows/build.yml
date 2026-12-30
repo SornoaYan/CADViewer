@@ -9,10 +9,15 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Optional Release tag to publish (e.g. v0.6.0)'
+        description: 'Optional Release tag to publish (e.g. v0.5.0)'
         required: false
         type: string
         default: ''
+      build_macos:
+        description: 'Also build macOS ARM64 (opt-in while GitHub macOS runner pool is congested)'
+        required: false
+        type: boolean
+        default: false
       macos_runner:
         description: 'Primary macOS ARM64 runner pool'
         required: false
@@ -35,6 +40,7 @@ env:
 
 jobs:
   build-macos:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_macos == true }}
     runs-on: ${{ inputs.macos_runner || 'macos-15' }}
     timeout-minutes: 45
     outputs:
@@ -53,7 +59,7 @@ jobs:
 
   build-macos-fallback:
     needs: [build-macos]
-    if: ${{ !cancelled() && needs.build-macos.result != 'success' && needs.build-macos.outputs.acquired != 'true' }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.build_macos == true && needs.build-macos.result != 'success' && needs.build-macos.result != 'skipped' && needs.build-macos.outputs.acquired != 'true' }}
     runs-on: ${{ (inputs.macos_runner || 'macos-15') == 'macos-15' && 'macos-26' || 'macos-15' }}
     timeout-minutes: 45
     steps:

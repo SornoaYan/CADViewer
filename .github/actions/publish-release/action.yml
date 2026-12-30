@@ -58,8 +58,8 @@ runs:
           echo "Creating Release ${TAG} with initial asset(s)..."
           NOTES="$(cat <<EOF
         ## 下载说明 / Downloads
-        - **macOS (Apple Silicon)**: 下载 \`CADViewer-${TAG}-macos-arm64.zip\`，解压后将 \`CADViewer.app\` 拖入 \`/Applications\` 即可使用，并可在 Finder 文件「显示简介 → 打开方式」中设为默认应用。
         - **Windows (x64)**: 下载 \`CADViewer-${TAG}-win-x64.zip\`，解压后运行 \`CADViewer.App.exe\`，或在数模文件右键「打开方式」中设为默认应用。
+        - **macOS (Apple Silicon)**（如有提供）: 下载 \`CADViewer-${TAG}-macos-arm64.zip\`，解压后将 \`CADViewer.app\` 拖入 \`/Applications\` 即可使用，并可在 Finder 文件「显示简介 → 打开方式」中设为默认应用。
 
         > 注：Windows 与 macOS 构建独立发布，哪一端先编完就会先发布对应资产；另一端完成或重试成功后会自动追加到本 Release。
         EOF
