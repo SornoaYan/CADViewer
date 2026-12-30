@@ -7,61 +7,66 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional Release tag to publish (e.g. v0.6.0)'
+        required: false
+        type: string
+        default: ''
+      macos_runner:
+        description: 'Primary macOS ARM64 runner pool'
+        required: false
+        type: choice
+        options:
+          - macos-15
+          - macos-26
+          - macos-latest
+        default: macos-15
 
 permissions:
   contents: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') && github.event_name != 'workflow_dispatch' }}
 
 env:
   AVALONIA_TELEMETRY_OPTOUT: "1"
 
 jobs:
   build-macos:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.macos_runner || 'macos-15' }}
+    timeout-minutes: 45
+    outputs:
+      acquired: ${{ steps.mark-acquired.outputs.acquired }}
+    steps:
+      - name: Mark Runner Acquired
+        id: mark-acquired
+        run: echo "acquired=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+
+      - name: Build and Package macOS ARM64
+        uses: ./.github/actions/build-macos
+        with:
+          release_tag: ${{ inputs.release_tag }}
+
+  build-macos-fallback:
+    needs: [build-macos]
+    if: ${{ !cancelled() && needs.build-macos.result != 'success' && needs.build-macos.outputs.acquired != 'true' }}
+    runs-on: ${{ (inputs.macos_runner || 'macos-15') == 'macos-15' && 'macos-26' || 'macos-15' }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install OpenCASCADE & CMake
-        run: brew install opencascade cmake
-
-      - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
+      - name: Build and Package macOS ARM64 (Fallback Pool)
+        uses: ./.github/actions/build-macos
         with:
-          dotnet-version: '10.0.x'
-
-      - name: Build Native CAD Kernel (macOS ARM64)
-        working-directory: native
-        run: |
-          cmake --preset macos-arm64
-          cmake --build --preset macos-arm64
-
-      - name: Build & Smoke Test .NET Solution
-        run: |
-          dotnet build CADViewer.sln -c Release
-          dotnet run --project tests/CADViewer.SmokeTest -c Release --no-build
-
-      - name: Package Portable macOS ARM64 App
-        run: |
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
-            VERSION="${GITHUB_REF_NAME}"
-          else
-            VERSION="dev-${GITHUB_SHA:0:7}"
-          fi
-          chmod +x scripts/package-macos-app.sh
-          ./scripts/package-macos-app.sh --version "${VERSION}" --zip "out/CADViewer-${VERSION}-macos-arm64.zip"
-
-      - name: Upload macOS Release Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: cadviewer-macos-arm64
-          path: out/CADViewer-*-macos-arm64.zip
-          if-no-files-found: error
+          release_tag: ${{ inputs.release_tag }}
 
   build-windows:
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -97,9 +102,17 @@ jobs:
 
       - name: Package Portable Windows x64 App
         shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           $occtBin = Join-Path $env:MAMBA_ROOT_PREFIX "envs\occt-env\Library\bin"
-          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "dev-" + $env:GITHUB_SHA.Substring(0, 7) }
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            $version = $env:GITHUB_REF_NAME
+          } elseif ($env:RELEASE_TAG) {
+            $version = $env:RELEASE_TAG
+          } else {
+            $version = "dev-" + $env:GITHUB_SHA.Substring(0, 7)
+          }
           ./scripts/package-windows-app.ps1 -OcctBinDir "$occtBin" -Version "$version" -ZipPath "out/CADViewer-$version-win-x64.zip"
 
       - name: Upload Windows Release Artifact
@@ -108,33 +121,42 @@ jobs:
           name: cadviewer-win-x64
           path: out/CADViewer-*-win-x64.zip
           if-no-files-found: error
+          overwrite: true
 
-  release:
-    needs: [build-macos, build-windows]
-    if: startsWith(github.ref, 'refs/tags/v')
+  release-windows:
+    needs: [build-windows]
+    if: ${{ !cancelled() && needs.build-windows.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')) }}
     runs-on: ubuntu-latest
+    concurrency:
+      group: release-publish-${{ github.ref }}-${{ inputs.release_tag }}
+      cancel-in-progress: false
     steps:
-      - name: Download Build Artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          path: release-assets
-          merge-multiple: true
+          sparse-checkout: .github/actions
 
-      - name: Publish GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          ls -lh release-assets/
-          gh release create "${GITHUB_REF_NAME}" release-assets/*.zip \
-            --repo "${GITHUB_REPOSITORY}" \
-            --title "CADViewer ${GITHUB_REF_NAME}" \
-            --notes "## CADViewer ${GITHUB_REF_NAME}
+      - name: Publish Windows Asset to Release
+        uses: ./.github/actions/publish-release
+        with:
+          artifact_name: cadviewer-win-x64
+          release_tag: ${{ inputs.release_tag }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
 
-          ### 修复与优化 / Fixes & Improvements
-          - **动态紧凑视锥体与 OpenGL 投影矩阵**：基于模型世界包围盒每帧动态计算近/远裁剪面，并采用标准 OpenGL NDC `[-1, 1]` 透视/正交投影，彻底解决大型装配体放大后被远/近裁剪面平切的问题并提升 24-bit 深度缓冲精度。
-          - **光标 3D 锚点缩放（Zoom-to-Cursor）**：新增 CPU 端分层 AABB 加速射线求交器，滚轮缩放自动锚定光标下真实模型表面点并同步更新焦点深度（在镂空/空白处自动推穿悬空焦点），消除越缩移动距离越小及卡死现象。
-          - **B-Rep 顶点拓扑去重**：将 OpenCASCADE 顶点关联边/面查询由 `TopExp::MapShapesAndAncestors` 修复为 `TopExp::MapShapesAndUniqueAncestors(..., Standard_False)`，解决关联边数/面数重复翻倍（如标准角点报 6 边 6 面）的问题，并补充长方体角点回归校验。
+  release-macos:
+    needs: [build-macos, build-macos-fallback]
+    if: ${{ !cancelled() && (needs.build-macos.result == 'success' || needs.build-macos-fallback.result == 'success') && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')) }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-publish-${{ github.ref }}-${{ inputs.release_tag }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions
 
-          ### 下载说明 / Downloads
-          - **macOS (Apple Silicon)**: 下载 \`CADViewer-${GITHUB_REF_NAME}-macos-arm64.zip\`，解压后将 \`CADViewer.app\` 拖入 \`/Applications\` 即可使用，并可在 Finder 文件「显示简介 → 打开方式」中设为 \`.step\` / \`.stp\` 默认应用。
-          - **Windows (x64)**: 下载 \`CADViewer-${GITHUB_REF_NAME}-win-x64.zip\`，解压后运行 \`CADViewer.App.exe\`，或在 \`.step\` / \`.stp\` 文件右键「打开方式」中设为默认应用。"
+      - name: Publish macOS Asset to Release
+        uses: ./.github/actions/publish-release
+        with:
+          artifact_name: cadviewer-macos-arm64
+          release_tag: ${{ inputs.release_tag }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}

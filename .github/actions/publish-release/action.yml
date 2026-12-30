@@ -1,0 +1,78 @@
+name: Publish Platform Asset to GitHub Release
+description: Create the GitHub Release if missing, or upload/update the platform zip asset if the Release already exists
+
+inputs:
+  artifact_name:
+    description: Artifact name to download and upload
+    required: true
+  release_tag:
+    description: Optional release tag override (from workflow_dispatch)
+    required: false
+    default: ''
+  github_token:
+    description: GitHub token with contents:write permission
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Download Platform Artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: ${{ inputs.artifact_name }}
+        path: release-assets
+
+    - name: Create or Update GitHub Release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github_token }}
+        RELEASE_TAG: ${{ inputs.release_tag }}
+      run: |
+        set -euo pipefail
+
+        if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+          TAG="${GITHUB_REF_NAME}"
+        else
+          TAG="${RELEASE_TAG}"
+        fi
+
+        if [[ -z "${TAG}" ]]; then
+          echo "No release tag specified, skipping."
+          exit 0
+        fi
+
+        shopt -s nullglob
+        ASSETS=(release-assets/*.zip)
+        if [[ ${#ASSETS[@]} -eq 0 ]]; then
+          echo "Error: No .zip artifacts found in release-assets/" >&2
+          exit 1
+        fi
+        ls -lh "${ASSETS[@]}"
+
+        if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+          echo "Release ${TAG} already exists — uploading/updating asset(s)..."
+          gh release upload "${TAG}" "${ASSETS[@]}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --clobber
+        else
+          echo "Creating Release ${TAG} with initial asset(s)..."
+          NOTES="$(cat <<EOF
+        ## 下载说明 / Downloads
+        - **macOS (Apple Silicon)**: 下载 \`CADViewer-${TAG}-macos-arm64.zip\`，解压后将 \`CADViewer.app\` 拖入 \`/Applications\` 即可使用，并可在 Finder 文件「显示简介 → 打开方式」中设为默认应用。
+        - **Windows (x64)**: 下载 \`CADViewer-${TAG}-win-x64.zip\`，解压后运行 \`CADViewer.App.exe\`，或在数模文件右键「打开方式」中设为默认应用。
+
+        > 注：Windows 与 macOS 构建独立发布，哪一端先编完就会先发布对应资产；另一端完成或重试成功后会自动追加到本 Release。
+        EOF
+        )"
+          if ! gh release create "${TAG}" "${ASSETS[@]}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --target "${GITHUB_SHA}" \
+            --title "CADViewer ${TAG}" \
+            --notes "${NOTES}" \
+            --generate-notes; then
+            echo "Release creation raced with sibling job — falling back to asset upload..."
+            gh release upload "${TAG}" "${ASSETS[@]}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --clobber
+          fi
+        fi

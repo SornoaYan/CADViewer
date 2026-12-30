@@ -1,0 +1,58 @@
+name: Build and Package macOS ARM64
+description: Build native OCCT kernel, run SmokeTest, and package portable macOS ARM64 CADViewer app
+
+inputs:
+  release_tag:
+    description: Optional release tag override (from workflow_dispatch)
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Install OpenCASCADE & CMake
+      shell: bash
+      env:
+        HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      run: brew install opencascade cmake
+
+    - name: Setup .NET 10
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '10.0.x'
+
+    - name: Build Native CAD Kernel (macOS ARM64)
+      shell: bash
+      working-directory: native
+      run: |
+        cmake --preset macos-arm64
+        cmake --build --preset macos-arm64
+
+    - name: Build & Smoke Test .NET Solution
+      shell: bash
+      run: |
+        dotnet build CADViewer.sln -c Release
+        dotnet run --project tests/CADViewer.SmokeTest -c Release --no-build
+
+    - name: Package Portable macOS ARM64 App
+      shell: bash
+      env:
+        RELEASE_TAG: ${{ inputs.release_tag }}
+      run: |
+        if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+          VERSION="${GITHUB_REF_NAME}"
+        elif [[ -n "${RELEASE_TAG}" ]]; then
+          VERSION="${RELEASE_TAG}"
+        else
+          VERSION="dev-${GITHUB_SHA:0:7}"
+        fi
+        chmod +x scripts/package-macos-app.sh
+        ./scripts/package-macos-app.sh --version "${VERSION}" --zip "out/CADViewer-${VERSION}-macos-arm64.zip"
+
+    - name: Upload macOS Release Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: cadviewer-macos-arm64
+        path: out/CADViewer-*-macos-arm64.zip
+        if-no-files-found: error
+        overwrite: true
